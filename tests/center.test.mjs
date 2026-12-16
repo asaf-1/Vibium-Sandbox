@@ -37,6 +37,7 @@ test("command center limits access, serializes runs and stops only the selected 
         body: JSON.stringify(body),
       })
     ).status;
+  assert.deepEqual((await state()).benchmarks, []);
   assert.deepEqual((await state()).choices, {
     runs: [],
     bugs: [],
@@ -44,6 +45,7 @@ test("command center limits access, serializes runs and stops only the selected 
   });
   assert.equal(await mission({}, "https://example.invalid"), 403);
   for (const input of [
+    { mode: "benchmark" },
     { mode: "exploration", text: "Explore transfers after reload" },
     { mode: "investigate", file: "../outside.json" },
     { mode: "verify", bug: "BUG-1", run: "missing" },
@@ -54,7 +56,7 @@ test("command center limits access, serializes runs and stops only the selected 
   assert.equal((await state()).busy, false);
   assert.deepEqual(
     (await state()).suites.map((row) => row[0]),
-    ["clean", "regression", "explore", "visual", "demo"],
+    ["clean", "regression", "explore", "edges", "visual", "demo"],
   );
   for (const path of [
     "/package.json",

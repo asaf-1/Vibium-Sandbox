@@ -15,12 +15,15 @@ const demos = ["demo", "regression"];
 let mode = "suite",
   notice = "";
 const labels = {
+  benchmark: "Benchmark",
   suite: "Test suites",
   exploration: "Explore a workflow",
   verify: "Verify a defect",
   investigate: "Investigate a run",
 };
 const hints = {
+  benchmark:
+    "Starting a new round uses your signed-in Codex allowance and private QA kit. Reviewing saved results is free.",
   exploration:
     "Uses your signed-in Codex allowance and the private QA kit. The browser stays on local simulations.",
   verify: "No model calls. A planted example cannot establish a verified fix.",
@@ -53,6 +56,44 @@ function configure(choice) {
     el.hidden = el.id !== mode;
     for (const c of el.querySelectorAll("textarea,select,button"))
       c.disabled = busy || sending;
+  }
+  if (mode === "benchmark") {
+    const rounds = data.benchmarks || [];
+    const fresh =
+      data.job?.id === "benchmark" &&
+      !busy &&
+      data.job?.result &&
+      data.job.state !== "Stopped" &&
+      !preview;
+    const match = fresh && rounds.find((r) => r.id === data.job.run);
+    options(
+      $("round"),
+      rounds.map(({ id, date, result }) => [
+        id,
+        date
+          ? new Date(date).toLocaleString() +
+            " · " +
+            result.total.detected +
+            "/3 detected"
+          : "Combined · " +
+            result.runs.length +
+            " rounds · " +
+            result.fixtureBuild.slice(0, 8),
+      ]),
+      "No completed rounds yet",
+      match?.id,
+    );
+    $("round").disabled = busy || sending || !rounds.length;
+    const item = rounds.find((r) => r.id === $("round").value);
+    const box = $("scores");
+    const signature = JSON.stringify(item || null);
+    if (box.dataset.signature !== signature) {
+      box.dataset.signature = signature;
+      box.innerHTML = item
+        ? scoreboard(item.result)
+        : "<p>Start a benchmark to save your first scorecard.</p>";
+    }
+    return true;
   }
   if (mode === "verify") {
     options(
@@ -101,7 +142,78 @@ function configure(choice) {
   }
   return mode === "suite" || !!$("missionText").value.trim();
 }
+function scoreboard(result) {
+  const { total: t, tokens, workflows, runs } = result;
+  const number = (n) => (n == null ? "Unavailable" : n.toLocaleString());
+  const stats = [
+    ["Detected", t.detected + " / " + t.trials / 2],
+    ["Missed", t.missed],
+    ["False alarms", t.falseAlarms],
+    ["Reproduced", t.detected ? t.reproduced + " / " + t.detected : "—"],
+  ];
+  const names = {
+    transfer: "Transfers",
+    payment: "Payments",
+    currency: "Currency",
+  };
+  return (
+    '<div class="metrics">' +
+    stats
+      .map(
+        ([label, val]) =>
+          "<div><small>" + label + "</small><b>" + esc(val) + "</b></div>",
+      )
+      .join("") +
+    "</div>" +
+    "<table><thead><tr><th>Workflow</th><th>Found</th><th>Clean</th><th>Repeated</th></tr></thead><tbody>" +
+    Object.entries(workflows)
+      .map(
+        ([key, w]) =>
+          "<tr><th>" +
+          names[key] +
+          "</th><td>" +
+          w.detected +
+          "/" +
+          runs.length +
+          "</td><td>" +
+          w.clean +
+          "/" +
+          runs.length +
+          "</td><td>" +
+          (w.detected ? w.reproduced + "/" + w.detected : "—") +
+          "</td></tr>",
+      )
+      .join("") +
+    "</tbody></table><p>" +
+    t.trials +
+    " cases · " +
+    t.inconclusive +
+    " inconclusive · " +
+    (result.milliseconds / 1000).toFixed(1) +
+    " seconds</p>" +
+    "<small>" +
+    esc(number(result.decisions)) +
+    " Codex decisions · " +
+    result.actions +
+    " browser actions</small><small>Tokens · " +
+    number(tokens.input) +
+    " input · " +
+    number(tokens.cached) +
+    " cached · " +
+    number(tokens.output) +
+    " output</small>" +
+    '<div class="evidenceLinks">' +
+    runs
+      .map(
+        (r, i) =>
+          '<a href="' + link(r.id) + '">Round ' + (i + 1) + " evidence ↗</a>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function request() {
+  if (mode === "benchmark") return { mode };
   if (mode === "exploration")
     return { mode, text: $("missionText").value.trim() };
   if (mode === "verify") {
@@ -127,9 +239,10 @@ $("examples").onclick = (e) => {
     change();
   }
 };
-for (const id of ["source", "run", "bug"]) $(id).onchange = change;
+for (const id of ["source", "run", "bug", "round"]) $(id).onchange = change;
 $("missionText").oninput = change;
 function render() {
+  renderReview();
   const { job, suites, busy, history } = data;
   if (!job && key) {
     key = null;
@@ -152,7 +265,8 @@ function render() {
           mode,
           current?.name || labels[mode],
           null,
-          current?.total || (mode === "verify" ? 2 : 1),
+          current?.total ||
+            (mode === "benchmark" ? 6 : mode === "verify" ? 2 : 1),
         ];
   if (!$("suites").childElementCount) {
     $("suites").innerHTML = suites
@@ -183,13 +297,15 @@ function render() {
     (current?.state !== "Stopped" && hints[mode]) ||
     (current?.state === "Stopped"
       ? "The run was interrupted. Only completed runs have full reports."
-      : demos.includes(id)
-        ? "Includes planted defects. A failed exit is expected when they are detected."
-        : id === "explore"
-          ? "Uses Codex CLI and may take several minutes. Replays appear in the full report."
-          : id === "visual"
-            ? "Checks desktop and mobile layouts. Review candidate references separately."
-            : "Checks healthy scenarios in headless Chrome using Vibium.");
+      : id === "edges"
+        ? "No Codex calls. Unexpected inputs are replayed on fresh pages. A failed run can indicate a suspected issue for review."
+        : demos.includes(id)
+          ? "Includes planted defects. A failed exit is expected when they are detected."
+          : id === "explore"
+            ? "Uses Codex CLI and may take several minutes. Replays appear in the full report."
+            : id === "visual"
+              ? "Checks desktop and mobile layouts. Review candidate references separately."
+              : "Checks healthy scenarios in headless Chrome using Vibium.");
   const checks = current?.checks || [];
   $("count").textContent =
     mode === "investigate"
@@ -215,6 +331,7 @@ function render() {
     ? "■   Stop run"
     : mode !== "suite"
       ? {
+          benchmark: "▶   Run new benchmark",
           exploration: "▶   Start exploration",
           verify: "▶   Verify defect",
           investigate: "▶   Investigate run",
@@ -377,3 +494,81 @@ async function poll() {
   setTimeout(poll, data?.busy ? 350 : 1500);
 }
 poll();
+
+let lastReview = "";
+function renderReview() {
+  if (!data) return;
+  const { defects, coverage, busy } = data;
+  const source = $("defectSource").value,
+    status = $("defectStatus").value;
+  const signature = JSON.stringify([
+    defects,
+    coverage,
+    source,
+    status,
+    busy,
+    sending,
+  ]);
+  if (signature === lastReview) return;
+  lastReview = signature;
+  const visible = defects.filter(
+    (d) =>
+      (source === "all" || d.planted === (source === "planted")) &&
+      (!status || d.state === status),
+  );
+  $("defectCount").textContent =
+    visible.length +
+    " findings · " +
+    ["New", "Recurring", "Fixed", "Reopened"]
+      .map(
+        (s) =>
+          visible.filter((d) => d.state === s).length + " " + s.toLowerCase(),
+      )
+      .join(" · ");
+  $("defectRows").innerHTML =
+    visible
+      .map(
+        (
+          d,
+        ) => `<details><summary><span class="pill">${esc(d.state)}</span> <b>${esc(d.title)}</b><small>${esc(d.id)} · ${d.planted ? "Planted" : "Unseeded"} · ${d.count} run(s) · ${esc(d.environment)}</small></summary>
+ ${d.events
+   .slice()
+   .reverse()
+   .map(
+     (e) =>
+       `<a href="${link(e.run)}">${esc(e.state)} · ${esc(new Date(e.date).toLocaleString())} ↗</a>`,
+   )
+   .join("")}</details>`,
+      )
+      .join("") || "<p>No matching findings.</p>";
+  $("contractState").textContent =
+    coverage.status === "Loaded"
+      ? "Local contract v" + coverage.version + " · " + coverage.date
+      : coverage.status === "Missing"
+        ? "No QA-CONTRACT.md in Vibium. Showing local coverage only."
+        : "Cannot read the local contract. Check the table format. Showing local coverage only.";
+  $("plans").innerHTML = coverage.rows
+    .map(
+      (
+        r,
+      ) => `<article><div><span class="pill">${esc(r.status)}</span> <b>${esc(r.id)} · ${esc(r.label)}</b>${r.revision ? " · revision " + r.revision : ""}<p>${esc(r.action)}</p>
+ ${r.run ? `<a href="${link(r.run)}">Local evidence ↗</a>` : ""}
+ ${r.draft ? `<small>Draft · ${esc(r.draft)}</small>` : ""}
+ ${r.plan ? `<ol>${r.plan.map((step) => "<li>" + esc(step) + "</li>").join("")}</ol>` : ""}</div>
+ ${r.draft || r.retest ? `<button data-feature="${esc(r.id)}" ${busy || sending ? "disabled" : ""}>${r.draft ? "Review draft" : "Preview retest"}</button>` : ""}</article>`,
+    )
+    .join("");
+}
+$("defectSource").onchange = $("defectStatus").onchange = renderReview;
+$("plans").onclick = (e) => {
+  if (data.busy || sending) return;
+  const item = data.coverage.rows.find(
+    (r) => r.id === e.target.dataset.feature,
+  );
+  if (!item?.draft && !item?.retest) return;
+  mode = "exploration";
+  $("missionText").value = item.draft || item.retest;
+  change();
+  $("modes").scrollIntoView();
+  $("missionText").focus({ preventScroll: true });
+};

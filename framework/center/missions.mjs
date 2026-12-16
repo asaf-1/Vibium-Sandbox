@@ -1,3 +1,4 @@
+import { objective } from "../benchmark-reports.mjs";
 import { readdirSync } from "node:fs";
 import { explorationScope } from "../exploration-mission.mjs";
 import { planningContext } from "../mission.mjs";
@@ -32,6 +33,18 @@ export function catalog(history) {
 // The browser selects a supported operation. Script names and flags are fixed here.
 export function command(input, choices) {
   const { mode, text, run, bug, file } = input;
+  if (mode === "benchmark") {
+    planningContext(explorationScope(objective));
+    return [
+      mode,
+      "Three-workflow benchmark",
+      "",
+      6,
+      "explore",
+      "--mission",
+      objective,
+    ];
+  }
   if (mode === "exploration") {
     const scope = explorationScope(text);
     planningContext(scope);

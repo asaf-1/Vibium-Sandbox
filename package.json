@@ -16,6 +16,7 @@
     "reliability": "node scripts/suite.mjs reliability scripts/reliability.ts",
     "analytics": "node scripts/analytics.mjs",
     "typecheck": "tsc --noEmit",
+    "test:edges": "node scripts/edge-cases.mjs",
     "test:local": "node scripts/benchmark.mjs --scripted",
     "hunt": "node scripts/blind-hunt.mjs",
     "benchmark": "node scripts/benchmark.mjs",

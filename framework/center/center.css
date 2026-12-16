@@ -417,3 +417,151 @@ button:disabled {
 #cleanup:hover {
   background: #deeaf6;
 }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.metrics div {
+  background: #edf4fa;
+  border-radius: 9px;
+  padding: 10px;
+}
+.metrics div:first-child {
+  background: #d6f8ec;
+  color: #065d50;
+}
+.metrics b {
+  display: block;
+  font-size: 21px;
+  margin-top: 4px;
+}
+.metrics small {
+  font-size: 12px;
+}
+#scores table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#scores th:first-child {
+  text-align: left;
+}
+#scores td,
+#scores th {
+  padding: 8px 2px;
+  border-bottom: 1px solid #dce5ef;
+}
+#scores thead {
+  color: #50667c;
+}
+#scores > small {
+  display: block;
+  line-height: 1.55;
+}
+.evidenceLinks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  #modes button:last-child {
+    grid-column: 1/-1;
+  }
+  #scores table {
+    font-size: 12px;
+  }
+}
+
+.reviewLinks,
+.filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.reviewLinks a,
+.pill {
+  background: #def4ef;
+  color: #095d55;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.review {
+  margin-bottom: 22px;
+  scroll-margin: 14px;
+  overflow-wrap: anywhere;
+}
+.review .row {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.review select {
+  padding: 8px;
+  border: 1px solid #cbd9e6;
+  border-radius: 7px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.review details,
+.review article {
+  border-top: 1px solid #dce5ef;
+  padding: 16px 0;
+}
+.review summary {
+  cursor: pointer;
+}
+.review small,
+.review p,
+.review details a {
+  margin: 8px 0;
+}
+.review details a {
+  display: block;
+  width: fit-content;
+}
+.review article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.review article button {
+  width: auto;
+  padding: 10px 16px;
+}
+#plans,
+#defectRows {
+  margin-top: 14px;
+}
+#defectRows {
+  max-height: 390px;
+  overflow: auto;
+}
+.filters label {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  gap: 8px;
+  font-size: 14px;
+}
+.review ol {
+  padding-left: 20px;
+  color: #455b70;
+  font-size: 14px;
+}

@@ -32,11 +32,16 @@
         Run browser tests against the local practice pages and inspect the
         results.
       </p>
+      <div class="reviewLinks">
+        <a href="#defects" id="defectLink">Defects</a
+        ><a href="#coverage" id="coverageLink">Coverage &amp; plans</a>
+      </div>
       <div id="modes" role="group" aria-label="Choose a task">
         <button data-mode="suite" aria-pressed="true">Test suites</button>
         <button data-mode="exploration">Explore</button>
         <button data-mode="verify">Verify</button>
         <button data-mode="investigate">Investigate</button>
+        <button data-mode="benchmark">Benchmark</button>
       </div>
       <div id="alert" role="alert"></div>
       <div class="grid">
@@ -65,6 +70,20 @@
               ><button>Test German currency formatting</button
               ><button>Explore transfers, payments and currency</button>
             </div>
+          </div>
+          <div id="benchmark" class="mission" hidden>
+            <p>
+              Run six cases across transfers, scheduled payments and currency
+              formatting. Each workflow has one planted defect and one clean
+              control.
+            </p>
+            <label for="round">Saved results · offline</label>
+            <select id="round"></select>
+            <div id="scores"></div>
+            <small
+              >Only initial decisions count. Replays test whether each detection
+              repeats. Combined results use the same simulator build.</small
+            >
           </div>
           <div id="verify" class="mission" hidden>
             <p>
@@ -116,6 +135,50 @@
           </section>
         </div>
       </div>
+      <section class="review" id="defects">
+        <div class="row">
+          <h2>Defect lifecycle</h2>
+          <a href="#modes">Back to tests ↑</a>
+        </div>
+        <p>
+          Open a finding to trace its evidence. Replays within one run count
+          once.
+        </p>
+        <div class="filters">
+          <label
+            >Source
+            <select id="defectSource">
+              <option value="local">Unseeded</option>
+              <option value="planted">Planted</option>
+              <option value="all">All</option>
+            </select></label
+          >
+          <label
+            >Status
+            <select id="defectStatus">
+              <option value="">All statuses</option>
+              <option>New</option>
+              <option>Recurring</option>
+              <option>Fixed</option>
+              <option>Reopened</option>
+            </select></label
+          >
+        </div>
+        <small id="defectCount"></small>
+        <div id="defectRows"></div>
+      </section>
+      <section class="review" id="coverage">
+        <div class="row">
+          <h2>Coverage &amp; mission plans</h2>
+          <a href="#modes">Back to tests ↑</a>
+        </div>
+        <p id="contractState"></p>
+        <small
+          >Local simulation evidence only. A draft opens in Explore for review.
+          Starting it uses Codex.</small
+        >
+        <div id="plans"></div>
+      </section>
       <section id="recent">
         <div class="row">
           <h2>Recent runs</h2>

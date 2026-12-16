@@ -36,7 +36,7 @@ After installation, double-click **Command Center.cmd** on Windows or run `npm r
 3. Try **Visual defect demo** to inspect four planted layout problems. The demo and **Regression tests** deliberately return a failed result when they detect the seeded defects.
 4. Use **Run history** to review earlier reports and **Analytics** to compare results.
 
-The server listens on the local computer and runs one job at a time. **Visual comparison** checks the current reference. **Codex exploration** requires a signed-in Codex CLI and sends simulated observations to Codex. All five suites use local practice pages. The external bank suite is unavailable through this interface.
+The server listens on the local computer and runs one job at a time. **Visual comparison** checks the current reference. **Codex exploration** requires a signed-in Codex CLI and sends simulated observations to Codex. All six suites use local practice pages. The external bank suite is unavailable through this interface.
 
 The three mission tabs use the same reporting history as the test suites.
 
@@ -82,7 +82,38 @@ This runs four checks on local practice pages. A successful run exits with code 
 
 Only `npm run explore` in this table needs Codex. It requires a recent Codex CLI signed into ChatGPT and uses the account's Codex allowance. The browser stays on local simulation pages. The runner sends synthetic page text, control names and receipts to Codex. It accepts no external target URL.
 
+## Defects, coverage and mission plans
+
+In the Command Center, open **Defects** to filter by source and status. Expand a finding to see its report history. A repeat in a separate run is recurring. A linked, successful verification on the matching target can mark an unseeded issue fixed. A later observation reopens it. An ordinary passing run, missing evidence or a planted fault cannot establish a fix.
+
+**Coverage & plans** shows local mission evidence for the current simulator build. An optional, Git-ignored `QA-CONTRACT.md` in the Vibium root supplies a local inventory. The server rereads it when the dashboard refreshes. No other repository or website is queried. To use the contract, supply a local export in this format.
+
+```markdown
+Version: 1.0
+Date: 2026-12-16
+
+| Feature ID | Revision |
+| --- | --- |
+| TRF-001 | 1 |
+| PAY-001 | 1 |
+| CUR-001 | 1 |
+```
+
+Use a unique ID and positive integer revision per feature. Increment the revision for behavior changes. The initial local definitions use revision 1. Additional columns are ignored. A missing or invalid inventory leaves local evidence available. An omitted ID does not remove a local feature.
+
+Coverage gaps generate a draft using reviewed local controls. **Review draft** or **Preview retest** fills in Explore. Only **Start exploration** runs the mission. A changed revision still needs a requirements review and simulator update. New IDs receive a planning checklist until a local workflow is registered. Local evidence cannot certify the external application.
+
+## Adaptive input checks
+
+Choose **Test suites → Adaptive input checks** or run `npm run test:edges`. Vibium tries six starting inputs and chooses a follow-up for each based on the browser response. These twelve checks use the existing local forms with fault injection disabled. They run offline without Codex.
+
+The practice forms support a $25 transfer and a payment on 2027-01-15. The checks assume ordinary decimal USD input with up to two fractional digits, strict YYYY-MM-DD dates and a chance to correct invalid entries. Treat deviations as suspected issues until those assumptions are reviewed. Each unexpected result gets a fresh replay, screenshots and a plain-English report. Exit codes are 0 for clean, 1 for findings and 2 for interruption.
+
 ## Mission benchmark
+
+Open **Benchmark** in the Command Center. Choose **Run new benchmark** for a fresh six-case round. Watch progress under **Execution** and open the full report for screenshots and findings. Each completed benchmark also saves Markdown and JSON under `reports/mission-benchmark-*/`.
+
+Use **Saved results** to review eligible three-workflow missions offline. Select a combined entry to pool rounds from the same simulator build. **Found** counts correctly identified planted defects, **Clean** counts correctly cleared controls and **Repeated** counts detections reproduced on a fresh page. Interrupted rounds stay out of the scorecard.
 
 With the private QA kit installed and Codex signed in, run `npm run mission:benchmark` for one round on the local simulator. This uses Codex credits or account quota. Each of transfers, payments and currency conversion gets one clean case and one planted defect in random order. Replays and regression checks do not add trials.
 

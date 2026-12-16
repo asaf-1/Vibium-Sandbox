@@ -128,6 +128,7 @@ export function manage(parent, runs, clean = false, now = Date.now()) {
       if (
         r.checks.some((c) => ["confirmed", "suspected"].includes(c.kind)) ||
         r.findings.length ||
+        r.verify ||
         r.verification ||
         r.investigation ||
         !/^(qa|benchmark|visual|hunt|explore)-\d+(-[a-f0-9]{8})?$/.test(r.id)

@@ -21,3 +21,6 @@ artifacts/
 /guides/
 /Vibium-QA-Kit/
 /Vibium-QA-Kit*.zip
+
+# Optional read-only feature inventory
+/QA-CONTRACT.md

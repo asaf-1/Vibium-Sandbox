@@ -1,3 +1,6 @@
+import { lifecycle } from "../reporting/lifecycle.mjs";
+import { coverage, testedFeatures } from "../bank/coverage.mjs";
+import { dashboard, saveBenchmark } from "../benchmark-reports.mjs";
 import { storage } from "../reporting/storage.mjs";
 import { catalog, command, readRequest } from "./missions.mjs";
 import { createServer } from "node:http";
@@ -31,6 +34,13 @@ const suites = [
     "Explore transfers, payments and currency. Uses your Codex sign-in.",
     6,
     "explore",
+  ],
+  [
+    "edges",
+    "Adaptive input checks",
+    "Try unusual amounts and dates. Replay unexpected results locally.",
+    12,
+    "edge-cases",
   ],
   [
     "visual",
@@ -89,17 +99,23 @@ function short(r) {
   };
 }
 export function center() {
-  let history = rebuild(resolve("reports")).map(short);
+  const initial = rebuild(resolve("reports"));
+  let defects = lifecycle(initial),
+    tested = testedFeatures(initial);
+  let history = initial.map(short);
+  let benchmarks = dashboard(history);
   let usage = storage();
   const revision = () =>
     statSync("reports/history.html", { throwIfNoEntry: false })?.mtimeMs;
   let updated = revision();
   function reload(clean = false) {
-    history = (
-      clean
-        ? rebuild(resolve("reports"), true)
-        : readHistory(resolve("reports"))
-    ).map(short);
+    const full = clean
+      ? rebuild(resolve("reports"), true)
+      : readHistory(resolve("reports"));
+    defects = lifecycle(full);
+    tested = testedFeatures(full);
+    history = full.map(short);
+    benchmarks = dashboard(history);
     usage = storage();
     updated = revision();
     if (job?.result && !history.some((r) => r.id === job.result.id)) job = null;
@@ -148,6 +164,25 @@ export function center() {
       if (job.result) {
         try {
           reload();
+          if (id === "benchmark" && job.state !== "Stopped") {
+            const result = benchmarks.find((r) => r.id === job.run)?.result;
+            if (!result) {
+              job.state = "Incomplete";
+              job.error = "No complete six-case round. Check the run report.";
+            } else {
+              job.state =
+                code === 0 && result.runs[0].status === "Completed"
+                  ? "Completed"
+                  : "Needs review";
+              try {
+                saveBenchmark(result);
+                usage = storage();
+              } catch {
+                job.error =
+                  "Scores available. Could not save the benchmark export.";
+              }
+            }
+          }
         } catch {
           job.error = "Report saved. Refresh to reload history.";
         }
@@ -247,6 +282,9 @@ export function center() {
         return send(
           200,
           JSON.stringify({
+            defects,
+            coverage: coverage(tested),
+            benchmarks,
             storage: usage,
             choices: catalog(history),
             suites: suites.map((s) => s.slice(0, 4)),

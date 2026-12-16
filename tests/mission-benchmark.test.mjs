@@ -82,3 +82,29 @@ test("rejects duplicate, interrupted, inconsistent and mixed-build evidence", ()
     assert.throws(() => benchmark([sample(), r]));
   }
 });
+
+import { dashboard } from "../framework/benchmark-reports.mjs";
+test("dashboard combines only compatible rounds and skips broken evidence", () => {
+  const history = Array.from({ length: 6 }, (_, i) => ({
+    id: "explore-" + i,
+    title: "Codex mission exploration",
+    date: "2026-12-16",
+  }));
+  const cards = dashboard(history, (id) => {
+    const r = sample(id);
+    if (id === "explore-2") r.plan.fixtureBuild = "new";
+    if (id === "explore-3") r.plan.status = "Interrupted";
+    if (id === "explore-4") throw Error("missing");
+    if (id === "explore-5") r.scores.pop();
+    return r;
+  });
+  assert.deepEqual(
+    cards.map((c) => c.result.total.trials),
+    [6, 6, 6, 12],
+  );
+  assert.deepEqual(
+    cards.at(-1).result.runs.map((r) => r.id),
+    ["explore-0", "explore-1"],
+  );
+  assert.deepEqual(dashboard([]), []);
+});
