@@ -2,6 +2,8 @@
 
 This repository uses [Vibium](https://github.com/VibiumDev/vibium) to test browser workflows in Chrome. It includes local banking simulations, scripted tests, guided Codex exploration, visual comparisons and automatic defect reports.
 
+The banking tests are based on **Sandbox Bank**, the practice application from **Agents-Sandbox** (formerly **Agents-Playground**). [Explore the live bank](https://agents-playground-app.onrender.com/app) or [view the Agents-Sandbox repository on GitHub](https://github.com/asaf-1/Agents-Sandbox).
+
 The local simulations cover transfers, scheduled payments and currency formatting. They include deliberately faulty variants and matching clean controls. A separate end-to-end suite targets a running Sandbox Bank instance.
 
 ## Installation
@@ -59,7 +61,7 @@ The reporting layer distinguishes suspected product issues, confirmed simulation
 
 ## External bank suite
 
-`npm test` expects a separately running [Sandbox Bank](https://github.com/asaf-1/Agents-Playground) at `http://127.0.0.1:4173/app` by default. The 41 tests cover authentication, account balances, transfers, form validation, locators and basic availability. They create test customers and perform simulated transactions. Use an authorized disposable test instance.
+`npm test` expects a separately running [Sandbox Bank](https://github.com/asaf-1/Agents-Sandbox) at `http://127.0.0.1:4173/app` by default. The 41 tests cover authentication, account balances, transfers, form validation, locators and basic availability. They create test customers and perform simulated transactions. Use an authorized disposable test instance.
 
 | Command | Scope |
 | --- | --- |
