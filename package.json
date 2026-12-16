@@ -27,7 +27,11 @@
     "visual:capture": "node scripts/visual.mjs --capture",
     "visual:approve": "node scripts/visual.mjs --approve",
     "test:framework": "node --test \"tests/*.test.mjs\"",
-    "center": "node scripts/center.mjs"
+    "center": "node scripts/center.mjs",
+    "mission": "node scripts/mission.mjs",
+    "mission:explore": "node scripts/explore.mjs --mission",
+    "mission:verify": "node scripts/verify-mission.mjs",
+    "mission:investigate": "node scripts/investigate.mjs"
   },
   "dependencies": {
     "vibium": "26.11.16"

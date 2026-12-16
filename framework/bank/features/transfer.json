@@ -1,0 +1,19 @@
+{
+  "key": "transfer",
+  "id": "TRF-001",
+  "aliases": [
+    "transfer",
+    "transfers",
+    "transferring",
+    "balance",
+    "balances",
+    "money"
+  ],
+  "inputs": ["25", "25.00"],
+  "expected": {
+    "checkingCents": 47500,
+    "savingsCents": 12500,
+    "totalCents": 60000,
+    "recheckAfterReload": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "key": "currency",
+  "id": "CUR-001",
+  "aliases": ["currency", "euro", "euros", "german format"],
+  "inputs": ["1234.56"],
+  "expected": {
+    "display": "1.234,56 €",
+    "recheckAfterReload": true
+  }
+}

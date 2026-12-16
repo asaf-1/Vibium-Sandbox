@@ -266,7 +266,7 @@ export function renderAnalytics(history, parent) {
     '<form id="filters"><label>Period<select id="period"><option value="">All dates</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label><label>From UTC<input type="date" id="from"></label><label>Through UTC<input type="date" id="until"></label></form><button id="reset">Reset filters</button>' +
     '<section id="cards"></section><p id="counts"></p><details><summary>How to read these numbers</summary>Pass rate covers unseeded passes and suspected failures. Review items and planted cases are excluded. Detection and false alarm rates use scored faulty and clean trials respectively. A dash means no eligible checks. Findings count once per scenario per execution. Recurring includes reopened findings. Replays support the original observation. Filters retain full run times and historical status. Only completed structured reports are included. ' +
     (history.length - runs.length) +
-    " evidence reviews or runner smoke fixtures excluded.</details>" +
+    " investigations, evidence reviews, verification runs or runner smoke fixtures excluded.</details>" +
     '<h2>Execution trends</h2><p>Oldest to newest · Select a bar to inspect the execution.</p><section id="charts"></section><h2>Test comparison</h2><section id="compare"></section><h2>Most frequent failures by execution</h2><article><ol id="rank"></ol></article><h2>Execution details</h2><div id="runs"></div></main><script>' +
     code +
     "</script></body></html>"

@@ -56,7 +56,7 @@ const mime = {
   ".txt": "text/plain",
 };
 const allowed =
-  /^\/reports\/(?:(?:history|analytics)\.html|[\w-]+\/(?:index\.html|summary\.(?:json|md)|defects\/BUG-[A-F0-9]+\.md|regressions\/\w+\.(?:json|ts\.txt)|evidence\/(?:\d+\.(?:json|png)|[\w-]+\/(?:reference|current|diff)\.png)))$/;
+  /^\/reports\/(?:(?:history|analytics)\.html|[\w-]+\/(?:index\.html|summary\.(?:json|md)|defects\/BUG-[A-F0-9]+\.md|regressions\/\w+\.(?:json|ts\.txt)|evidence\/(?:\d+-(?:before|receipt)\.png|\d+\.(?:json|png)|[\w-]+\/(?:reference|current|diff)\.png)))$/;
 function readRun(id) {
   try {
     return JSON.parse(

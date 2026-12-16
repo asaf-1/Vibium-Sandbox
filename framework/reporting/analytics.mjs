@@ -84,7 +84,12 @@ export function timeline(history, parent) {
   for (const r of [...history].sort((a, b) =>
     a.started.localeCompare(b.started),
   )) {
-    if (["Evidence review", "Smoke verification"].includes(r.title)) continue;
+    if (
+      r.investigation ||
+      r.verification ||
+      ["Evidence review", "Smoke verification"].includes(r.title)
+    )
+      continue;
     const index = scores(parent, r.id),
       rows = [],
       events = new Map();

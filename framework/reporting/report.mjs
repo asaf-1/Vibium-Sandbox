@@ -113,6 +113,14 @@ export function record(dir, entry) {
     check.picture = check.evidence.replace(".json", ".png");
     writeFileSync(join(dir, check.picture), readFileSync(entry.picture));
   }
+  if (/^case-\d+(-repeat)?$/.test(entry.capture)) {
+    for (const stage of ["before", "receipt"]) {
+      const source = join(dir, entry.capture + "-" + stage + ".png");
+      if (!existsSync(source)) continue;
+      check[stage] = check.evidence.replace(".json", "-" + stage + ".png");
+      writeFileSync(join(dir, check[stage]), readFileSync(source));
+    }
+  }
   data.checks.push(check);
   if (kind === "confirmed" || kind === "suspected") {
     const id =
@@ -202,6 +210,8 @@ export function record(dir, entry) {
           x.evidence +
           ") · " +
           md(x.source) +
+          (x.before ? " · [Before](../" + x.before + ")" : "") +
+          (x.receipt ? " · [Receipt](../" + x.receipt + ")" : "") +
           (x.picture ? " · [Screenshot](../" + x.picture + ")" : ""),
       ),
       "",
@@ -242,12 +252,13 @@ export function record(dir, entry) {
 }
 
 // Rebuild a local, offline history without modifying older run folders.
-export function finish(dir, code) {
+export function finish(dir, code, verification) {
   const file = join(dir, "summary.json");
   const data = read(file);
   if (
     !data.checks.length ||
     (code &&
+      !verification &&
       !data.checks.some((c) =>
         ["issue", "suspected", "confirmed"].includes(c.kind),
       ))
@@ -269,6 +280,10 @@ export function finish(dir, code) {
       : result.findings.length
         ? "Findings recorded"
         : "Completed";
+  if (verification) {
+    result.verification = verification;
+    result.status = verification.status;
+  }
   write(file, result);
   writeFileSync(join(dir, "index.html"), renderDashboard(result));
   const summary = [
@@ -290,7 +305,45 @@ export function finish(dir, code) {
         ]
       : []),
     "",
-    result.findings.length ? "## Findings" : "No product defects recorded.",
+    ...(verification
+      ? [
+          "## " + verification.status,
+          "",
+          md(verification.reason),
+          "",
+          verification.matches +
+            " of " +
+            verification.valid +
+            " valid attempts matched. Blocked attempts " +
+            verification.blocked +
+            ".",
+          "",
+          ...(verification.run
+            ? [
+                "[Original " +
+                  verification.bug +
+                  "](../" +
+                  verification.run +
+                  "/index.html) · " +
+                  (verification.seeded ? "Planted" : "Unseeded"),
+                "",
+                md(verification.task),
+                "",
+                "Expected — " + md(verification.expected),
+                "",
+                "Original submission — " + md(verification.original),
+                "",
+                "Original reload — " + md(verification.reload),
+                "",
+              ]
+            : []),
+        ]
+      : []),
+    verification
+      ? ""
+      : result.findings.length
+        ? "## Findings"
+        : "No product defects recorded.",
     ...result.findings.map(
       (f) => "- [" + md(f.title) + "](defects/" + f.id + ".md) · " + f.kind,
     ),

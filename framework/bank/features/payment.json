@@ -1,0 +1,13 @@
+{
+  "key": "payment",
+  "id": "PAY-001",
+  "aliases": ["payment", "payments", "bill", "bills", "city power"],
+  "inputs": ["40", "40.00", "2027-01-15"],
+  "expected": {
+    "payee": "City Power",
+    "account": "Checking",
+    "amountCents": 4000,
+    "date": "2027-01-15",
+    "recheckAfterReload": true
+  }
+}

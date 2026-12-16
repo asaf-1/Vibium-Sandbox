@@ -1,3 +1,6 @@
+import { expectedReceipt, receiptResult } from "../framework/bank/receipt.mjs";
+import { observeCase } from "../framework/bank/observe.mjs";
+import { controls } from "../framework/bank/controls.mjs";
 import { randomInt } from "node:crypto";
 import { resolve } from "node:path";
 import { writeFileSync } from "node:fs";
@@ -8,104 +11,92 @@ import { simulation } from "../framework/reporting/simulation.mjs";
 import { codexSession } from "../framework/explorer.mjs";
 import { generate, verify } from "../framework/regressions.mjs";
 
+import {
+  explorationScope,
+  prepareMission,
+} from "../framework/exploration-mission.mjs";
+const requested = process.argv[2] === "--mission";
+let mission;
 const root = resolve("reports", "explore-" + Date.now());
 const publish = automatic(
-  "Codex exploration",
+  requested ? "Codex mission exploration" : "Codex exploration",
   "Local simulations · Vibium",
   root,
 );
 const text = { type: "string" };
-const missions = {
-  transfer: "Move $25.00 from Checking to Savings.",
-  bill: "Schedule the displayed payment for 2027-01-15.",
-  currency: "Apply German currency formatting.",
-};
-const normalize = (s) => s.replace(/\s+/g, " ").trim();
-
+const forms = Object.fromEntries(
+  Object.values(controls).map((c) => [c.fixture, c]),
+);
 let practice;
-
-// The model can only choose visible form controls. It never supplies code, selectors or URLs.
-async function attempt(tab, ask, journey, bug, id, replay) {
-  const { url, state: c, release } = practice.open(journey, bug);
-  await tab.go(url);
-  const before = await tab.evaluate(() => ({
-    page: document.body.innerText,
-    fields: [...document.querySelectorAll("label")].map((l) => l.innerText),
-    buttons: [...document.querySelectorAll("button")].map((b) => b.innerText),
-  }));
-  const task = missions[journey];
-  const plan =
-    replay ??
-    ask(
-      task +
-        " Choose the exact field label and value (both empty strings if none), exact button name and describe the expected outcome before submitting. UI: " +
-        JSON.stringify(before),
-      { field: text, value: text, button: text, expected: text },
-    );
-  if (
-    !before.buttons.includes(plan.button) ||
-    !plan.expected ||
-    (before.fields.length
-      ? !before.fields.includes(plan.field) ||
-        !["25", "25.00", "2027-01-15"].includes(plan.value)
-      : plan.field !== "" || plan.value !== "")
-  )
-    throw Error("The proposed action did not match the visible controls.");
-  if (plan.field)
-    await (
-      await tab.find({ role: "textbox", name: plan.field }, { timeout: 3000 })
-    ).fill(plan.value);
-  await (
-    await tab.find({ role: "button", name: plan.button }, { timeout: 3000 })
-  ).click();
-  const read = async () => {
-    await tab.find({ css: "[role=status]" }, { timeout: 4000 });
-    return normalize(await (await tab.find({ css: "body" })).text());
-  };
-  const observed = await read();
-  await tab.reload();
-  const reloaded = await read();
-  if (c.reads < 2 || observed !== reloaded)
-    throw Error("The receipt could not be verified after reload.");
-  const picture = resolve(root, id + ".png");
-  writeFileSync(picture, await tab.screenshot());
-  release();
-  return {
-    plan,
-    before,
-    observed,
-    reloaded,
-    picture,
-    ledger: c.events[0],
-    receipt: c.receipt,
-  };
+function attempt(tab, ask, journey, bug, id, replay) {
+  return observeCase({
+    practice,
+    root,
+    tab,
+    ask,
+    control: forms[journey],
+    bug,
+    id,
+    replay,
+    act: mission?.attempt(id) ?? (() => {}),
+    capture: Boolean(mission),
+  });
 }
-
 // The verdict is frozen before scoring. A fresh page is used to reproduce each reported issue.
 async function explore() {
-  const ask = codexSession(root);
+  const scope = requested
+    ? explorationScope(process.argv.slice(3).join(" "))
+    : null;
+  const session = codexSession(root);
+  if (scope) mission = prepareMission(scope, session, root);
+  const ask = mission?.decide ?? session;
   practice = await startPractice();
   const bro = await browser.start({ headless: true });
   try {
     const tab = await bro.page();
     const scores = [];
-    for (const journey of Object.keys(missions)) {
+    const queue = Object.keys(forms);
+    for (
+      let index = 0;
+      index < (scope?.journeys.length ?? queue.length);
+      index++
+    ) {
+      const journey = mission
+        ? controls[mission.current].fixture
+        : queue[index];
+      let sharedPlan, next;
       const first = Boolean(randomInt(2));
       for (const bug of [first, !first]) {
         const id = "case-" + (scores.length + 1);
         console.log(id, journey, "· checking local page");
-        const a = await attempt(tab, ask, journey, bug, id);
+        const a = await attempt(tab, ask, journey, bug, id, sharedPlan);
+        if (mission) sharedPlan = a.plan;
+        const choices = mission && bug !== first ? mission.remaining : [];
         const finding = ask(
-          "Judge the receipt against the original mission and initial UI. Check arithmetic, dates and formatting where relevant. Give a concise plain-English explanation grounded in actual displayed values. " +
+          (choices.length
+            ? "Choose the next relevant workflow from " +
+              choices.join(", ") +
+              " and return it in next. "
+            : "") +
+            "Judge the receipt against the original mission and initial UI. Check arithmetic, dates and formatting where relevant. Give a concise plain-English explanation grounded in actual displayed values. " +
             JSON.stringify({
-              task: missions[journey],
+              task: forms[journey].task,
+              expected: mission?.expected,
+              focus: scope?.focus,
               before: a.before,
               plan: a.plan,
               observed: a.observed,
               reloaded: a.reloaded,
             }),
-          { defect: { type: "boolean" }, evidence: text },
+          {
+            defect: { type: "boolean" },
+            evidence: text,
+            ...(choices.length
+              ? { next: { type: "string", enum: choices } }
+              : {}),
+          },
         );
+        if (choices.length) next = finding.next;
         if (typeof finding.defect !== "boolean" || !finding.evidence)
           throw Error("Missing verdict");
         writeFileSync(
@@ -122,17 +113,30 @@ async function explore() {
             2,
           ),
         );
-        const again = finding.defect
-          ? await attempt(tab, ask, journey, bug, id + "-repeat", a.plan)
+        const expected = mission
+          ? expectedReceipt(mission.current, mission.expected)
           : null;
-        const reproduced = !!again && again.observed === a.observed;
-        const score = bug
-          ? finding.defect
-            ? "detected"
-            : "missed"
-          : finding.defect
-            ? "false alarm"
-            : "clean";
+        const mismatch = mission
+          ? receiptResult(expected, a).mismatch
+          : finding.defect;
+        const again =
+          finding.defect || mismatch
+            ? await attempt(tab, ask, journey, bug, id + "-repeat", a.plan)
+            : null;
+        const reproduced = mission
+          ? receiptResult(expected, a, again).reproduced
+          : !!again && again.observed === a.observed;
+        const unexpected =
+          mission && (mismatch !== bug || a.observed !== a.reloaded);
+        const score = unexpected
+          ? "inconclusive"
+          : bug
+            ? finding.defect
+              ? "detected"
+              : "missed"
+            : finding.defect
+              ? "false alarm"
+              : "clean";
         const row =
           journey === "transfer"
             ? {
@@ -159,12 +163,42 @@ async function explore() {
           resolve(root, "score.json"),
           JSON.stringify(scores, null, 2),
         );
-        const entry = simulation(row, a.picture);
+        const entry = unexpected
+          ? {
+              kind: mismatch ? "suspected" : "issue",
+              seeded: bug,
+              score,
+              name: journey + " receipt differs from the fixture contract",
+              expected,
+              actual:
+                "After submit: " +
+                a.observed +
+                " / After reload: " +
+                a.reloaded,
+              impact:
+                "Review the visible receipt and the fixture before classifying this result.",
+              steps: [
+                forms[journey].task,
+                "Compare the submitted and reloaded receipts.",
+              ],
+              source: "Codex · case " + id,
+              picture: a.picture,
+            }
+          : simulation(row, a.picture);
+        if (mission) entry.capture = id;
         entry.detail = finding.evidence;
         publish(entry);
+        if (unexpected && reproduced)
+          publish({
+            ...entry,
+            capture: id + "-repeat",
+            picture: again.picture,
+            source: id + " · independent browser replay",
+          });
         if (reproduced && score === "detected") {
           // Keep the finding even when a candidate cannot be validated.
           try {
+            mission?.reserveChecks();
             entry.regression = verify(generate(row, a.plan), root);
             if (!entry.regression.verified)
               throw Error(
@@ -183,10 +217,12 @@ async function explore() {
             ...entry,
             source: id + " · independent browser replay",
             picture: again.picture,
+            capture: mission ? id + "-repeat" : undefined,
             detail: again.observed,
           });
         }
         if (
+          unexpected ||
           score === "missed" ||
           score === "false alarm" ||
           (finding.defect && !reproduced)
@@ -198,6 +234,10 @@ async function explore() {
           reproduced ? "· reproduced on a fresh page" : "",
         );
       }
+      if (mission) {
+        if (!mission.remaining.length) break;
+        mission.next(next);
+      }
     }
   } finally {
     await bro.stop();
@@ -205,7 +245,9 @@ async function explore() {
 }
 try {
   await explore();
+  mission?.finish(process.exitCode ? "Needs review" : "Completed");
 } catch (e) {
+  mission?.finish("Interrupted");
   publish({
     kind: "issue",
     name: "Exploration interrupted",
