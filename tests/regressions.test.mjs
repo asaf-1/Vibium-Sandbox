@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  rmSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { generate, saveCandidate, matches } from "../framework/regressions.mjs";
 
 const row = {
@@ -42,9 +48,10 @@ test("only known actions and independent expectations enter the generated source
   assert.ok(!spec.source.includes(row.receipt));
 });
 
-test("revisiting an edited proposal never overwrites it", () => {
+test("revisiting an edited proposal never overwrites it", (t) => {
   mkdirSync("reports", { recursive: true });
   const dir = mkdtempSync("reports/candidate-check-");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const path = saveCandidate(dir, spec);
   assert.equal(saveCandidate(dir, spec), path);
   writeFileSync(path, "// review in progress");

@@ -1,9 +1,11 @@
+import { storage } from "../reporting/storage.mjs";
+import { catalog, command, readRequest } from "./missions.mjs";
 import { createServer } from "node:http";
 import { fork, spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, existsSync } from "node:fs";
+import { readFileSync, realpathSync, existsSync, statSync } from "node:fs";
 import { resolve, extname } from "node:path";
 import { randomUUID } from "node:crypto";
-import { rebuild } from "../reporting/report.mjs";
+import { rebuild, readHistory } from "../reporting/report.mjs";
 
 const suites = [
   [
@@ -72,14 +74,36 @@ function short(r) {
     title: r.title,
     date: r.started,
     status: r.status,
-    total: r.checks.length,
+    review: r.investigation?.reason,
+    verdict: r.verification?.reason,
+    bugs:
+      r.title === "Codex mission exploration"
+        ? r.findings
+            .filter((f) => /^BUG-[A-F0-9]{10}$/.test(f.id))
+            .map(({ id, title }) => ({ id, title }))
+        : [],
+    total: r.investigation?.checkCount ?? r.checks.length,
     findings: r.findings.length,
     planted: r.findings.filter((f) => f.kind === "confirmed").length,
     issues: r.checks.filter((c) => c.kind === "issue").length,
   };
 }
 export function center() {
-  const history = rebuild(resolve("reports")).map(short);
+  let history = rebuild(resolve("reports")).map(short);
+  let usage = storage();
+  const revision = () =>
+    statSync("reports/history.html", { throwIfNoEntry: false })?.mtimeMs;
+  let updated = revision();
+  function reload(clean = false) {
+    history = (
+      clean
+        ? rebuild(resolve("reports"), true)
+        : readHistory(resolve("reports"))
+    ).map(short);
+    usage = storage();
+    updated = revision();
+    if (job?.result && !history.some((r) => r.id === job.result.id)) job = null;
+  }
   let job = null,
     child = null;
   function update() {
@@ -92,10 +116,13 @@ export function center() {
     if (r.finished && existsSync(resolve("reports", r.id, "index.html")))
       job.result = short(r);
   }
-  function start([id, , , , script, ...args]) {
+  function start([id, name, , total, script, ...args], selection) {
     job = {
       id,
       key: randomUUID(),
+      name,
+      total,
+      selection,
       started: Date.now(),
       state: "Running",
       checks: [],
@@ -118,8 +145,13 @@ export function center() {
       job.state =
         job.state === "Stopping" ? "Stopped" : job.result?.status || "Failed";
       job.exit = code;
-      if (job.result) history.unshift(job.result);
-      else if (job.state !== "Stopped")
+      if (job.result) {
+        try {
+          reload();
+        } catch {
+          job.error = "Report saved. Refresh to reload history.";
+        }
+      } else if (job.state !== "Stopped")
         job.error =
           "No complete report was produced. Check the browser installation and suite prerequisites.";
       child = null;
@@ -143,7 +175,7 @@ export function center() {
       job.error = "Could not stop the process. Check its status and retry.";
     }
   }
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const host = "127.0.0.1:" + server.address().port;
     const path = req.url;
     res.setHeader("Cache-Control", "no-store");
@@ -169,6 +201,39 @@ export function center() {
           stop();
           return send(202);
         }
+        if (path === "/cleanup") {
+          if (child) return send(409);
+          reload(true);
+          return send(200, JSON.stringify(usage), "application/json");
+        }
+        if (path === "/mission") {
+          if (child) return send(409);
+          let input, spec;
+          try {
+            input = await readRequest(req);
+            spec = command(input, catalog(history));
+          } catch (e) {
+            return send(
+              400,
+              e instanceof SyntaxError || e instanceof TypeError
+                ? "Invalid mission request."
+                : e.message,
+            );
+          }
+          if (child) return send(409);
+          const [mode, , , , , a, b] = spec;
+          start(
+            spec,
+            mode === "verify"
+              ? { bug: a, run: b }
+              : mode === "investigate"
+                ? b
+                  ? { file: b }
+                  : { run: a }
+                : {},
+          );
+          return send(202);
+        }
         const suite = suites.find(([id]) => path === "/start/" + id);
         if (!suite) return send(404);
         if (child) return send(409);
@@ -178,9 +243,12 @@ export function center() {
       if (req.method !== "GET") return send(405);
       if (path === "/state") {
         if (child) update();
+        else if (revision() !== updated) reload();
         return send(
           200,
           JSON.stringify({
+            storage: usage,
+            choices: catalog(history),
             suites: suites.map((s) => s.slice(0, 4)),
             job,
             history: history.slice(0, 8),

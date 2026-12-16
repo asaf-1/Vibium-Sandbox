@@ -1,9 +1,10 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import {
+  rmSync,
   readFileSync,
   existsSync,
   mkdtempSync,
@@ -17,6 +18,7 @@ import { simulation } from "../framework/reporting/simulation.mjs";
 
 mkdirSync("reports", { recursive: true });
 const root = mkdtempSync(resolve("reports", "report-check-"));
+after(() => rmSync(root, { recursive: true, force: true }));
 const load = (p) => readFileSync(p, "utf8");
 
 // Keep the synthetic HTML and test data local. No bank is needed.

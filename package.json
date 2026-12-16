@@ -30,6 +30,7 @@
     "center": "node scripts/center.mjs",
     "mission": "node scripts/mission.mjs",
     "mission:explore": "node scripts/explore.mjs --mission",
+    "mission:benchmark": "node scripts/mission-benchmark.mjs",
     "mission:verify": "node scripts/verify-mission.mjs",
     "mission:investigate": "node scripts/investigate.mjs"
   },

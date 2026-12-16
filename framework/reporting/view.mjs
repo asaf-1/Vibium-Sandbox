@@ -86,10 +86,13 @@ export function renderDashboard(d) {
  <footer><a href="summary.md">Markdown summary</a> · <a href="summary.json">JSON</a> · ${esc(d.id)}</footer>`,
   );
 }
-export function renderHistory(runs) {
+export function renderHistory(runs, compact = []) {
+  const stats = compact.length
+    ? `<details><summary>Consolidated statistics · ${compact.length} runs without a dashboard</summary><p>Includes older test results and runs whose detailed evidence has expired.</p>${compact.map((r) => `<article><b>${esc(r.id)}</b> ${badge(r.status)}<p>${esc(r.started)} · ${esc(r.checks)} checks · ${esc(r.findings)} findings</p></article>`).join("")}</details>`
+    : "";
   return page(
     "Run history",
-    `<a href="analytics.html">Analytics ↗</a></nav><header><h1>Run history</h1></header>${runs.map((r) => `<article><div class="row"><a href="${esc(r.id)}/index.html"><b>${esc(r.title)}</b></a>${badge(r.status)}</div><p>${esc(r.started)} · ${esc(r.environment)}</p><small>${r.investigation ? esc(r.investigation.run) + " · " + esc(r.investigation.checkCount) + " checks reviewed" : r.checks.length + " checks · " + r.findings.length + " findings"}</small></article>`).join("")}`,
+    `<a href="analytics.html">Analytics ↗</a></nav><header><h1>Run history</h1><p>${runs.length + compact.length} recorded runs · ${runs.length} full dashboards</p></header>${stats}${runs.map((r) => `<article><div class="row"><a href="${esc(r.id)}/index.html"><b>${esc(r.title)}</b></a>${badge(r.status)}</div><p>${esc(r.started)} · ${esc(r.environment)}</p><small>${r.investigation ? esc(r.investigation.run) + " · " + esc(r.investigation.checkCount) + " checks reviewed" : r.checks.length + " checks · " + r.findings.length + " findings"}</small></article>`).join("")}`,
   );
 }
 

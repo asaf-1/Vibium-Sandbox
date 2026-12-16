@@ -81,7 +81,7 @@ function save(result) {
   writeFileSync(file, JSON.stringify(summary, null, 2));
   writeFileSync(resolve(dir, "summary.md"), markdown + "\n");
   writeFileSync(resolve(dir, "index.html"), html);
-  rebuild(resolve("reports"));
+  rebuild(resolve("reports"), true);
   console.log(
     result.label +
       " · " +

@@ -9,6 +9,7 @@ import {
 import { join, resolve, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { manage } from "./storage.mjs";
 import { renderAnalytics } from "./analytics-view.mjs";
 import { renderDashboard, renderHistory } from "./view.mjs";
 
@@ -363,10 +364,10 @@ export function finish(dir, code, verification) {
   ];
   writeFileSync(join(dir, "summary.md"), summary.join("\n") + "\n");
   const parent = resolve(dir, "..");
-  rebuild(parent);
+  rebuild(parent, true);
   console.log("\nQA report  " + pathToFileURL(join(dir, "index.html")).href);
 }
-export function rebuild(parent) {
+export function readHistory(parent) {
   mkdirSync(parent, { recursive: true });
   const history = [];
   for (const folder of readdirSync(parent, { withFileTypes: true })) {
@@ -394,15 +395,23 @@ export function rebuild(parent) {
     } catch {}
   }
   history.sort((a, b) => b.started.localeCompare(a.started));
-  writeFileSync(join(parent, "history.html"), renderHistory(history));
+  return history;
+}
+export function rebuild(parent, clean = false) {
+  const history = readHistory(parent);
+  const compact = manage(parent, history, clean);
+  const retained = history.filter((r) =>
+    existsSync(join(parent, r.id, "index.html")),
+  );
+  writeFileSync(join(parent, "history.html"), renderHistory(retained, compact));
   writeFileSync(
     join(parent, "analytics.html"),
-    renderAnalytics(history, parent),
+    renderAnalytics(retained, parent),
   );
   console.log(
     "Analytics  " + pathToFileURL(join(parent, "analytics.html")).href,
   );
-  return history;
+  return retained;
 }
 
 // Synchronous exit handler also covers uncaught errors and nonzero test exits.

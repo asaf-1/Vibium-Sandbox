@@ -34,7 +34,15 @@ After installation, double-click **Command Center.cmd** on Windows or run `npm r
 3. Try **Visual defect demo** to inspect four planted layout problems. The demo and **Regression tests** deliberately return a failed result when they detect the seeded defects.
 4. Use **Run history** to review earlier reports and **Analytics** to compare results.
 
-The server listens on the local computer and runs one suite at a time. **Visual comparison** checks the current reference. **Codex exploration** requires a signed-in Codex CLI and sends simulated observations to Codex. All five suites use local practice pages. The external bank suite is unavailable through this interface.
+The server listens on the local computer and runs one job at a time. **Visual comparison** checks the current reference. **Codex exploration** requires a signed-in Codex CLI and sends simulated observations to Codex. All five suites use local practice pages. The external bank suite is unavailable through this interface.
+
+The three mission tabs use the same reporting history as the test suites.
+
+- **Explore** accepts a supported request such as `Explore transfers after reload`. It requires the private QA kit and a signed-in Codex CLI. Simulated observations go to Codex.
+- **Verify** replays a saved mission finding against the local simulation. Choose the finding and its original run to check whether the symptom still occurs.
+- **Investigate** reviews evidence from a completed run or a sanitized JSON export in `artifacts/imports/`. It explains the result without opening the bank or rerunning the test.
+
+Verify and Investigate run locally without a Codex call. Select **Open full report** after a job finishes to review the evidence.
 
 **Stop run** interrupts the active process. An interrupted run may leave partial evidence without a final report. Closing the tab leaves the server running. Press Ctrl+C in its terminal to stop it.
 
@@ -72,11 +80,27 @@ This runs four checks on local practice pages. A successful run exits with code 
 
 Only `npm run explore` in this table needs Codex. It requires a recent Codex CLI signed into ChatGPT and uses the account's Codex allowance. The browser stays on local simulation pages. The runner sends synthetic page text, control names and receipts to Codex. It accepts no external target URL.
 
+## Mission benchmark
+
+With the private QA kit installed and Codex signed in, run `npm run mission:benchmark` for one round on the local simulator. This uses Codex credits or account quota. Each of transfers, payments and currency conversion gets one clean case and one planted defect in random order. Replays and regression checks do not add trials.
+
+Open the printed `benchmark.md` path for results and links to the browser evidence. The same folder contains `metrics.json`. Timing covers the entire mission, including replays. Missing token counts appear as unavailable. Misses, false alarms, inconclusive cases and failed reproductions return a nonzero exit code.
+
+To combine saved rounds offline, run `npm run mission:benchmark -- explore-123 explore-456` with your own run IDs. Use distinct completed three-workflow missions from the same simulator build. Results describe these specific simulated cases.
+
 ## Reports and evidence
 
 Each run writes to its own directory under `reports/`. The dashboard links to individual findings, screenshots when available, and generated test results. Defect reports describe user impact, reproduction steps, expected and actual behavior, and repeat observations.
 
 The reporting layer distinguishes suspected product issues, confirmed simulation defects and failures in test setup or browser automation. The HTML dashboard opens directly from disk. Reports, visual references and raw artifacts are ignored by Git. Review evidence for sensitive information before sharing it.
+
+### Report storage
+
+Open **Run history** in the Command Center or open `reports/history.html` directly. This dashboard lists retained reports and consolidated statistics from `reports/statistics.json`. The latest full report appears first.
+
+After a standard suite or mission finishes, the shared reporter keeps the five most recent eligible successful runs and 30 days of failed evidence. Findings, verification and investigation reports, referenced evidence, incomplete runs and unrecognized folders are protected. The policy applies to the default `reports/` directory only. Separate screenshots under `artifacts/` are outside its scope.
+
+**Clear old reports** in the Command Center applies the same policy immediately. Expired evidence is permanently deleted after the statistics file is saved. The analytics charts use retained reports.
 
 ## Quality analytics
 

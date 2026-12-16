@@ -18,6 +18,8 @@ import {
 const requested = process.argv[2] === "--mission";
 let mission;
 const root = resolve("reports", "explore-" + Date.now());
+if (requested) console.log("Mission report:", root);
+const usage = [];
 const publish = automatic(
   requested ? "Codex mission exploration" : "Codex exploration",
   "Local simulations · Vibium",
@@ -47,7 +49,15 @@ async function explore() {
   const scope = requested
     ? explorationScope(process.argv.slice(3).join(" "))
     : null;
-  const session = codexSession(root);
+  const session = codexSession(root, (turn) => {
+    if (!requested) return;
+    usage.push({
+      input: turn?.input_tokens ?? null,
+      cached: turn?.cached_input_tokens ?? null,
+      output: turn?.output_tokens ?? null,
+    });
+    writeFileSync(resolve(root, "usage.json"), JSON.stringify(usage, null, 2));
+  });
   if (scope) mission = prepareMission(scope, session, root);
   const ask = mission?.decide ?? session;
   practice = await startPractice();

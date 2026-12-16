@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Use ChatGPT sign-in only. No provider keys, shell tools or external integrations.
-export function codexSession(dir) {
+export function codexSession(dir, recordUsage = () => {}) {
   const cli =
     process.env.VIBIUM_CODEX_BIN ||
     process.env.CODEX_APP_RUNTIME_CLI_PATH ||
@@ -81,6 +81,7 @@ export function codexSession(dir) {
       .trim()
       .split(/\r?\n/)
       .map((s) => JSON.parse(s));
+    recordUsage(events.findLast((e) => e.type === "turn.completed")?.usage);
     const items = events
       .filter((e) => e.type === "item.completed")
       .map((e) => e.item);

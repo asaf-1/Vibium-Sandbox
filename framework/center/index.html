@@ -32,11 +32,65 @@
         Run browser tests against the local practice pages and inspect the
         results.
       </p>
+      <div id="modes" role="group" aria-label="Choose a task">
+        <button data-mode="suite" aria-pressed="true">Test suites</button>
+        <button data-mode="exploration">Explore</button>
+        <button data-mode="verify">Verify</button>
+        <button data-mode="investigate">Investigate</button>
+      </div>
       <div id="alert" role="alert"></div>
       <div class="grid">
         <section>
-          <h2>Test suites</h2>
+          <h2 id="panelTitle">Test suites</h2>
           <form id="suites"></form>
+          <div id="exploration" class="mission" hidden>
+            <p>
+              Describe a check for transfers, payments or currency. Use
+              synthetic data only.
+            </p>
+            <label for="missionText">Mission</label>
+            <textarea
+              id="missionText"
+              maxlength="400"
+              rows="4"
+              placeholder="Explore transfers after reload"
+            ></textarea>
+            <small
+              >Start with Explore, Check or Test. Each workflow includes one
+              clean case and one planted fault.</small
+            >
+            <div id="examples">
+              <button>Explore transfers after reload</button
+              ><button>Check scheduled payment dates</button
+              ><button>Test German currency formatting</button
+              ><button>Explore transfers, payments and currency</button>
+            </div>
+          </div>
+          <div id="verify" class="mission" hidden>
+            <p>
+              Choose a saved mission finding. Vibium repeats the original steps
+              twice using fresh local data.
+            </p>
+            <label for="bug">Finding and original run</label
+            ><select id="bug"></select>
+            <p id="symptom"></p>
+            <a id="originalBug">Open original report ↗</a>
+          </div>
+          <div id="investigate" class="mission" hidden>
+            <p>
+              Review a completed run or an imported Playwright JSON report. No
+              tests will run.
+            </p>
+            <label for="source">Evidence source</label>
+            <select id="source">
+              <option value="run">Saved run</option>
+              <option value="file">Local JSON import</option>
+            </select>
+            <label for="run" id="runLabel">Run</label
+            ><select id="run"></select>
+            <small id="detail"></small
+            ><a id="originalRun">Open source report ↗</a>
+          </div>
         </section>
         <div>
           <section id="monitor">
@@ -68,6 +122,18 @@
           <a href="/reports/history.html">View all runs →</a>
         </div>
         <div id="history"></div>
+        <div class="row storage">
+          <div>
+            <h3>Report storage</h3>
+            <small id="storage"></small>
+            <p>
+              Automatic cleanup keeps the latest five successful runs, failures
+              for 30 days and protected evidence.
+            </p>
+            <small role="status" id="cleanResult"></small>
+          </div>
+          <button id="cleanup" disabled>Clear old reports</button>
+        </div>
       </section>
     </main>
   </body>

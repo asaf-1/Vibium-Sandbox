@@ -29,6 +29,29 @@ test("command center limits access, serializes runs and stops only the selected 
         headers: { origin: source, "x-vibium": "center" },
       })
     ).status;
+  const mission = async (body, source = origin) =>
+    (
+      await fetch(origin + "/mission", {
+        method: "POST",
+        headers: { origin: source, "x-vibium": "center" },
+        body: JSON.stringify(body),
+      })
+    ).status;
+  assert.deepEqual((await state()).choices, {
+    runs: [],
+    bugs: [],
+    imports: [],
+  });
+  assert.equal(await mission({}, "https://example.invalid"), 403);
+  for (const input of [
+    { mode: "exploration", text: "Explore transfers after reload" },
+    { mode: "investigate", file: "../outside.json" },
+    { mode: "verify", bug: "BUG-1", run: "missing" },
+    { mode: "custom", script: "benchmark" },
+    { text: "x".repeat(2100) },
+  ])
+    assert.equal(await mission(input), 400);
+  assert.equal((await state()).busy, false);
   assert.deepEqual(
     (await state()).suites.map((row) => row[0]),
     ["clean", "regression", "explore", "visual", "demo"],
@@ -40,8 +63,12 @@ test("command center limits access, serializes runs and stops only the selected 
   ])
     assert.equal((await fetch(origin + path)).status, 404);
   assert.equal(await post("/start/clean", "https://example.invalid"), 403);
+  assert.equal(await post("/cleanup", "https://example.invalid"), 403);
+  assert.equal(await post("/cleanup"), 200);
   assert.equal(await post("/start/agent"), 404);
   assert.equal(await post("/start/clean"), 202);
+  assert.equal(await post("/cleanup"), 409);
+  assert.equal(await mission({}), 409);
   assert.equal(await post("/start/demo"), 409);
   assert.equal(await post("/stop/wrong"), 404);
   assert.equal(await post("/stop/" + (await state()).job.key), 202);
