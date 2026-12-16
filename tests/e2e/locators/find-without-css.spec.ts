@@ -72,7 +72,7 @@ const TARGETS: Target[] = [
   {
     where: "signup",
     testId: "signup-acceptTerms",
-    by: { label: "I understand Playground Bank is a practice site" },
+    by: { label: "I understand Sandbox Bank is a practice site" },
   },
   {
     where: "signup",

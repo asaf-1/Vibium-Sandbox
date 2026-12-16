@@ -48,7 +48,7 @@ export function test(
       name,
       async () => {
         // The bank must answer first, so a bank that is down is never blamed on Vibium.
-        const health = await bankFetch(apiUrl("/api/health"));
+        const health = await bankFetch(apiUrl("/api/bank/health/ready"));
         assert(
           health.ok,
           `the bank's health check answered ${health.status}`,

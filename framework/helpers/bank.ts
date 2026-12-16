@@ -38,14 +38,14 @@ export function appUrl(path = ""): string {
   return new URL(path, base).href;
 }
 
-// The bank's own address for an API path: "/api/health".
+// The bank's own address for an API path: "/api/bank/health/ready".
 export function apiUrl(path: string): string {
   return new URL(path, TARGET_URL).href;
 }
 
 // The CSS selector for one of the bank's data-testid hooks.
-export function tid(id: string): string {
-  return `[data-testid="${id}"]`;
+export function tid(id: string) {
+  return { css: `[data-testid="${id}"]` };
 }
 
 // "$12,345.67" → 1234567.

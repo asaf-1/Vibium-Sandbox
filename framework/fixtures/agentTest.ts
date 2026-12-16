@@ -65,7 +65,7 @@ export function agentTest(task: BankTask): void {
         );
 
         // The bank must answer first, so a bank that is down is never blamed on the agent.
-        const health = await bankFetch(apiUrl("/api/health"));
+        const health = await bankFetch(apiUrl("/api/bank/health/ready"));
         assert(
           health.ok,
           `the bank's health check answered ${health.status}`,

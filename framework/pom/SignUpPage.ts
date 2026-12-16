@@ -53,7 +53,7 @@ export class SignUpPage {
       }
     }
     if (form.acceptTerms) {
-      await (await this.page.find(tid("signup-acceptTerms"))).check();
+      await (await this.page.find(tid("signup-acceptTerms"))).set(true);
     }
   }
 

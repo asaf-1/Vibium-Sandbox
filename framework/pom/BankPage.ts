@@ -23,8 +23,8 @@ export class BankPage {
   // Read every account card: its id, name and balance. Waits for the cards,
   // which appear once the bank has loaded the accounts.
   async accounts(): Promise<Account[]> {
-    await this.page.find(`[data-testid^="${CARD}"]`);
-    const cards = await this.page.findAll(`[data-testid^="${CARD}"]`);
+    await this.page.find({ css: `[data-testid^="${CARD}"]` });
+    const cards = await this.page.findAll({ css: `[data-testid^="${CARD}"]` });
     const accounts: Account[] = [];
     for (const card of cards) {
       const id = String(await card.attr("data-testid")).slice(CARD.length);

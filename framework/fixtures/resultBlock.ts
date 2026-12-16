@@ -8,6 +8,7 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { record as reportCheck } from "../reporting/report.mjs";
 
 // What a failed run is blamed on.
 export type FailureCause = "vibium" | "agent" | "bank" | "harness";
@@ -168,6 +169,55 @@ export async function runTest(
   console.log(block);
   await mkdir(options.runDir, { recursive: true });
   await appendFile(join(options.runDir, "result.txt"), `${block}\n`);
+  // Keep transport, readiness and automation failures out of the product defect list.
+  const dir = process.env.VIBIUM_QA_DIR;
+  if (dir) {
+    const product =
+      cause === "bank" &&
+      !!run.expected &&
+      !/health check|did not answer/i.test(error ?? "");
+    const steps = run.calls.flatMap((call) => {
+      const field = call.match(/data-testid[^a-z0-9]+([a-z0-9-]+)/i)?.[1];
+      if (field) return ["Locate " + field.replaceAll("-", " ") + "."];
+      const action = call.match(/\.(click|fill|reload|select|set|go)\(/)?.[1];
+      return action
+        ? [
+            {
+              click: "Click the selected control.",
+              fill: "Fill the selected field with test data.",
+              reload: "Reload the page.",
+              select: "Choose the requested option.",
+              set: "Set the checkbox.",
+              go: "Open the test page.",
+            }[action]!,
+          ]
+        : [];
+    });
+    reportCheck(dir, {
+      kind: status === "PASSED" ? "clean" : product ? "suspected" : "issue",
+      name: product ? "Unexpected result in " + name : name,
+      source: run.spec,
+      expected: run.expected,
+      actual: product
+        ? error
+        : /health check|did not answer/i.test(error ?? "")
+          ? "The service did not pass its readiness check. The test could not run."
+          : cause
+            ? "Check interrupted during " +
+              cause +
+              " verification. Review the local test log."
+            : "Passed",
+      impact:
+        "This workflow may give the user an unexpected result. The user impact still needs verification.",
+      steps: product
+        ? [
+            "Use a fresh test session for " + name + ".",
+            ...steps,
+            "Check that " + run.expected + ".",
+          ]
+        : [],
+    });
+  }
   return {
     passed: status === "PASSED",
     cause,
@@ -290,6 +340,9 @@ export function callerLocation(): string {
 
 // Vibium's classes (Browser, Page, Element…) get recorded; plain data does not.
 function isApiObject(value: unknown): value is object {
+  // Vibium 26.11 makes browser and page instances callable.
+  if (typeof value === "function")
+    return typeof Reflect.get(value, "run") === "function";
   return (
     typeof value === "object" &&
     value !== null &&

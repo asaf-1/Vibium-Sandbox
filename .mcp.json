@@ -6,7 +6,7 @@
         "/c",
         "npx",
         "-y",
-        "vibium@26.8.21",
+        "vibium@26.11.16",
         "mcp",
         "--screenshot-dir",
         "./artifacts/mcp"

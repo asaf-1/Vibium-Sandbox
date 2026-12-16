@@ -2,25 +2,37 @@
   "name": "vibium-ai-qa",
   "version": "0.1.0",
   "private": true,
-  "description": "What is Vibium worth? Tested on Playground Bank.",
+  "description": "Vibium browser tests, guided exploration, visual regression and defect reporting for simulated banking workflows.",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "tsx --test --test-concurrency=1 \"tests/e2e/**/*.spec.ts\"",
-    "agent": "tsx --test --test-concurrency=1 \"tests/agent/**/*.spec.ts\"",
-    "smoke": "tsx --test tests/e2e/sanity/smoke.spec.ts",
-    "flow": "tsx --test tests/e2e/bank/transfer-own-accounts.spec.ts",
-    "reliability": "tsx scripts/reliability.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "node scripts/suite.mjs test --test --test-concurrency=1 \"tests/e2e/**/*.spec.ts\"",
+    "agent": "node scripts/suite.mjs agent --test --test-concurrency=1 \"tests/agent/**/*.spec.ts\"",
+    "smoke": "node scripts/suite.mjs smoke --test tests/e2e/sanity/smoke.spec.ts",
+    "flow": "node scripts/suite.mjs flow --test tests/e2e/bank/transfer-own-accounts.spec.ts",
+    "reliability": "node scripts/suite.mjs reliability scripts/reliability.ts",
+    "typecheck": "tsc --noEmit",
+    "test:local": "node scripts/benchmark.mjs --scripted",
+    "hunt": "node scripts/blind-hunt.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "locators": "node scripts/locators.mjs",
+    "review": "node scripts/review.mjs",
+    "explore": "node scripts/explore.mjs",
+    "visual": "node scripts/visual.mjs",
+    "visual:demo": "node scripts/visual.mjs --demo",
+    "visual:capture": "node scripts/visual.mjs --capture",
+    "visual:approve": "node scripts/visual.mjs --approve",
+    "test:framework": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
-    "vibium": "26.8.21"
+    "vibium": "26.11.16"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "pngjs": "7.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

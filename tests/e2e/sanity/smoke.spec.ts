@@ -1,5 +1,5 @@
 // Smoke: the bank answers, Vibium opens it, and the page really is
-// Playground Bank. A screenshot of what Vibium saw is saved with the run.
+// Sandbox Bank. A screenshot of what Vibium saw is saved with the run.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,7 +16,7 @@ test("smoke: the bank opens in Vibium and shows its title", async ({
   artifactDir,
 }) => {
   expected(
-    'health 200, a page title with "Playground Bank", a screenshot saved',
+    'health 200, a page title with "Sandbox Bank", a screenshot saved',
   );
 
   // Open the bank and read the page title.
@@ -24,7 +24,7 @@ test("smoke: the bank opens in Vibium and shows its title", async ({
   const title = await page.title();
   fact("title", title);
   assert(
-    title.includes("Playground Bank"),
+    title.includes("Sandbox Bank"),
     `the page title was "${title}"`,
     "bank",
   );

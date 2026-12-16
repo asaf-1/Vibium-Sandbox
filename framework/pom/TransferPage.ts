@@ -82,7 +82,7 @@ export class TransferPage {
   // an element doesn't search that element.
   async toAccountChoices(): Promise<string[]> {
     const options = await this.page.findAll(
-      `${tid("transfer-to-account")} option`,
+      { css: `${tid("transfer-to-account").css} option` },
     );
     const values: string[] = [];
     for (const option of options) {
