@@ -1,4 +1,6 @@
-# Vibium Sandbox
+<p align="center">
+  <img src="docs/assets/vibium-sandbox-logo.png" alt="Vibium-Sandbox — Browser testing and defect reporting" width="640" />
+</p>
 
 This repository uses [Vibium](https://github.com/VibiumDev/vibium) to test browser workflows in Chrome. It includes local banking simulations, scripted tests, guided Codex exploration, visual comparisons and automatic defect reports.
 
