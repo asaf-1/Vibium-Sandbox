@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Command center · Vibium Sandbox</title>
+    <link rel="stylesheet" href="/center.css" />
+    <script defer src="/center.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#6ae5c3" />
+            <path
+              d="M7 9l8 15 10-17M14 9l4 7"
+              fill="none"
+              stroke="#102337"
+              stroke-width="3.5"
+            /></svg
+          >Vibium Sandbox</strong
+        ><a aria-current="page" href="/">Command center</a
+        ><a href="/reports/history.html">Run history</a
+        ><a href="/reports/analytics.html">Analytics</a
+        ><small id="connection">Connecting</small>
+      </nav>
+    </header>
+    <main>
+      <h1>Command center</h1>
+      <p>
+        Run browser tests against the local practice pages and inspect the
+        results.
+      </p>
+      <div id="alert" role="alert"></div>
+      <div class="grid">
+        <section>
+          <h2>Test suites</h2>
+          <form id="suites"></form>
+        </section>
+        <div>
+          <section id="monitor">
+            <div class="row">
+              <h2>Execution</h2>
+              <span id="state" role="status">Ready</span>
+            </div>
+            <h3 id="title"></h3>
+            <p id="hint"></p>
+            <div class="row">
+              <span id="count"></span><time id="time">00:00</time>
+            </div>
+            <progress id="progress" value="0" max="4"></progress>
+            <button id="action" disabled>Run tests</button
+            ><a id="report" hidden>Open full report ↗</a>
+          </section>
+          <section id="activity">
+            <div class="row">
+              <h2>Check results</h2>
+              <small id="summary"></small>
+            </div>
+            <div id="checks"></div>
+          </section>
+        </div>
+      </div>
+      <section id="recent">
+        <div class="row">
+          <h2>Recent runs</h2>
+          <a href="/reports/history.html">View all runs →</a>
+        </div>
+        <div id="history"></div>
+      </section>
+    </main>
+  </body>
+</html>

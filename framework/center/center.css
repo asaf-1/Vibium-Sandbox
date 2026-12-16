@@ -1,0 +1,295 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f6fa;
+  color: #152b42;
+  font: 15px/1.5 system-ui;
+}
+header,
+#monitor {
+  background: #10283f;
+  color: white;
+}
+nav,
+main {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+nav,
+nav strong,
+.row,
+label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+nav {
+  gap: 28px;
+}
+nav strong {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  margin-right: 20px;
+}
+a {
+  color: #006e60;
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover {
+  text-decoration: underline;
+}
+nav a {
+  color: #c5d4e4;
+  padding: 22px 0;
+  border-bottom: 3px solid transparent;
+}
+nav a[aria-current] {
+  color: white;
+  border-color: #64dcbd;
+}
+nav small {
+  margin-left: auto;
+  color: #83edd1;
+}
+main {
+  padding: 32px 0 70px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 34px;
+  letter-spacing: -1.4px;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.45px;
+}
+p,
+small {
+  color: #54697e;
+}
+small {
+  display: block;
+  font-size: 13px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 22px;
+  margin: 24px 0;
+}
+section {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #dce4ec;
+  padding: 22px;
+  min-width: 0;
+}
+.grid > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+form {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+label {
+  border: 1px solid #dae2eb;
+  border-radius: 12px;
+  cursor: pointer;
+  padding: 15px;
+  min-height: 83px;
+}
+label:has(:checked) {
+  border-color: #058672;
+  background: #ebfaf5;
+  box-shadow: inset 0 0 0 1px #058672;
+}
+label:hover {
+  border-color: #058672;
+}
+label:has(:disabled) {
+  cursor: default;
+}
+input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #027868;
+  margin: 0;
+}
+em,
+#state {
+  font: 600 12px system-ui;
+  white-space: nowrap;
+  padding: 5px 9px;
+  background: #eef3f8;
+  border-radius: 20px;
+  color: #465e73;
+}
+em {
+  margin-left: auto;
+}
+.row,
+.check {
+  justify-content: space-between;
+}
+#monitor {
+  border: none;
+  padding: 24px;
+}
+#state {
+  background: #204956;
+  color: #95f0d8;
+}
+h3 {
+  margin: 22px 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.7px;
+}
+#hint {
+  color: #c2d1df;
+  min-height: 53px;
+  font-size: 14px;
+}
+#count,
+time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  margin: 10px 0 22px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #32506c;
+}
+progress::-webkit-progress-bar {
+  background: #32506c;
+}
+progress::-webkit-progress-value {
+  background: #69e4c2;
+}
+button,
+#report {
+  font: 650 15px system-ui;
+  cursor: pointer;
+  background: #6be5c3;
+  color: #10283f;
+  border: none;
+  border-radius: 9px;
+  padding: 13px;
+  width: 100%;
+  text-align: center;
+}
+button:hover {
+  background: #91f4d8;
+}
+button.stop {
+  background: #ffd2c8;
+}
+button:disabled {
+  opacity: 0.65;
+}
+#report:not([hidden]) {
+  display: block;
+  margin-top: 10px;
+  background: #24445e;
+  color: white;
+}
+#activity {
+  flex: 1;
+}
+#checks {
+  max-height: 190px;
+  overflow: auto;
+  margin-top: 12px;
+}
+.check,
+.run {
+  padding: 12px 0;
+  border-top: 1px solid #e5ebf1;
+  font-size: 14px;
+}
+.check {
+  overflow-wrap: anywhere;
+}
+.run {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.3fr 140px 20px;
+  align-items: center;
+  gap: 14px;
+  color: #23425b;
+  font-weight: 400;
+}
+#recent .row {
+  margin-bottom: 15px;
+}
+#alert {
+  color: #a13220;
+}
+@media (max-width: 870px) {
+  nav {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0 0;
+  }
+  nav strong {
+    width: 100%;
+  }
+  nav a {
+    padding: 5px 0 10px;
+    font-size: 13px;
+  }
+  nav small {
+    position: absolute;
+    right: 4%;
+    top: 21px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .run {
+    grid-template-columns: 1fr 1fr;
+    font-size: 0;
+  }
+  .run b,
+  .run span {
+    font-size: 13px;
+  }
+  section,
+  #monitor {
+    padding: 15px;
+  }
+  label {
+    padding: 10px;
+    gap: 9px;
+  }
+  .grid > div {
+    gap: 12px;
+  }
+  label em {
+    font-size: 11px;
+  }
+  main {
+    padding-top: 18px;
+  }
+  h1 {
+    font-size: 29px;
+  }
+}

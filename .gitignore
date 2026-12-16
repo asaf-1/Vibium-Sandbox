@@ -1,16 +1,23 @@
+# Dependencies, generated reports and local credentials
 node_modules/
 reports/
 artifacts/
 .env
+.env.*
+!.env.example
 
-# Personal skills and session notes (copied from Agents-Playground)
-.claude/skills/docs/
-.claude/skills/recall/
-.claude/skills/push/
-.agents/skills/docs/
-.agents/skills/recall/
-.claude/settings.local.json
-obsidian-vault/STATUS.md
-obsidian-vault/Snapshots/*
-obsidian-vault/Plans/
-obsidian-vault/.obsidian/workspace.json
+# Local editor and agent configuration
+/.agents/
+/.claude/
+/.codex/
+/.mcp.json
+/obsidian-vault/
+
+# Private instructions and portable QA kit
+/AGENTS.md
+/CLAUDE.md
+/*RUNBOOK*.md
+/runbooks/
+/guides/
+/Vibium-QA-Kit/
+/Vibium-QA-Kit*.zip

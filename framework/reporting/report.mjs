@@ -9,6 +9,7 @@ import {
 import { join, resolve, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { renderAnalytics } from "./analytics-view.mjs";
 import { renderDashboard, renderHistory } from "./view.mjs";
 
 const version = JSON.parse(
@@ -52,6 +53,12 @@ export function begin(
     id: basename(dir),
     title: safe(title),
     environment: safe(environment),
+    ...(process.env.VIBIUM_TARGET_ID
+      ? { target: hash(process.env.VIBIUM_TARGET_ID) }
+      : {}),
+    ...(/^BUG-[A-F0-9]{10}$/.test(process.env.VIBIUM_VERIFY)
+      ? { verify: process.env.VIBIUM_VERIFY }
+      : {}),
     started: new Date().toISOString(),
     version,
     node: process.version,
@@ -61,6 +68,8 @@ export function begin(
     findings: [],
   };
   write(join(dir, "summary.json"), data);
+  if (process.env.VIBIUM_CENTER === "1" && process.connected)
+    process.send?.({ run: data.id });
   return dir;
 }
 
@@ -89,6 +98,13 @@ export function record(dir, entry) {
   };
   check.evidence =
     "evidence/" + String(data.checks.length + 1).padStart(3, "0") + ".json";
+  if (entry.seeded) check.seeded = true;
+  if (
+    ["clean", "detected", "missed", "false alarm", "inconclusive"].includes(
+      entry.score,
+    )
+  )
+    check.score = entry.score;
   if (entry.visual) {
     check.visual = entry.visual;
     data.reference = { id: entry.visual.ref, approved: entry.visual.approved };
@@ -294,6 +310,11 @@ export function finish(dir, code) {
   ];
   writeFileSync(join(dir, "summary.md"), summary.join("\n") + "\n");
   const parent = resolve(dir, "..");
+  rebuild(parent);
+  console.log("\nQA report  " + pathToFileURL(join(dir, "index.html")).href);
+}
+export function rebuild(parent) {
+  mkdirSync(parent, { recursive: true });
   const history = [];
   for (const folder of readdirSync(parent, { withFileTypes: true })) {
     if (!folder.isDirectory() || !/^([\w-]+)$/.test(folder.name)) continue;
@@ -307,16 +328,28 @@ export function finish(dir, code) {
       const r = read(path);
       if (
         r.id === folder.name &&
-        r.finished &&
+        typeof r.started === "string" &&
+        typeof r.finished === "string" &&
+        Date.parse(r.finished) >= Date.parse(r.started) &&
         Array.isArray(r.findings) &&
-        Array.isArray(r.checks)
+        Array.isArray(r.checks) &&
+        r.checks.every(
+          (c) => typeof c?.name === "string" && typeof c.source === "string",
+        )
       )
         history.push(r);
     } catch {}
   }
   history.sort((a, b) => b.started.localeCompare(a.started));
   writeFileSync(join(parent, "history.html"), renderHistory(history));
-  console.log("\nQA report  " + pathToFileURL(join(dir, "index.html")).href);
+  writeFileSync(
+    join(parent, "analytics.html"),
+    renderAnalytics(history, parent),
+  );
+  console.log(
+    "Analytics  " + pathToFileURL(join(parent, "analytics.html")).href,
+  );
+  return history;
 }
 
 // Synchronous exit handler also covers uncaught errors and nonzero test exits.

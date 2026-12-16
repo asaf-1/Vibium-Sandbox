@@ -74,6 +74,13 @@ function explain(row, journey) {
   throw Error("Unknown fixture");
 }
 export function simulation(row, picture) {
+  return {
+    ...describe(row, picture),
+    score: row.score,
+    seeded: row.bug === true || row.variant === "planted",
+  };
+}
+function describe(row, picture) {
   const journey = row.journey ?? "transfer";
   const source = row.journey
     ? row.mode + " · round " + row.round + " · case " + row.case

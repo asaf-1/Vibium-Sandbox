@@ -14,6 +14,7 @@
     "smoke": "node scripts/suite.mjs smoke --test tests/e2e/sanity/smoke.spec.ts",
     "flow": "node scripts/suite.mjs flow --test tests/e2e/bank/transfer-own-accounts.spec.ts",
     "reliability": "node scripts/suite.mjs reliability scripts/reliability.ts",
+    "analytics": "node scripts/analytics.mjs",
     "typecheck": "tsc --noEmit",
     "test:local": "node scripts/benchmark.mjs --scripted",
     "hunt": "node scripts/blind-hunt.mjs",
@@ -25,7 +26,8 @@
     "visual:demo": "node scripts/visual.mjs --demo",
     "visual:capture": "node scripts/visual.mjs --capture",
     "visual:approve": "node scripts/visual.mjs --approve",
-    "test:framework": "node --test \"tests/*.test.mjs\""
+    "test:framework": "node --test \"tests/*.test.mjs\"",
+    "center": "node scripts/center.mjs"
   },
   "dependencies": {
     "vibium": "26.11.16"

@@ -1,0 +1,224 @@
+import { createServer } from "node:http";
+import { fork, spawnSync } from "node:child_process";
+import { readFileSync, realpathSync, existsSync } from "node:fs";
+import { resolve, extname } from "node:path";
+import { randomUUID } from "node:crypto";
+import { rebuild } from "../reporting/report.mjs";
+
+const suites = [
+  [
+    "clean",
+    "Clean controls",
+    "Check payment dates and currency formatting.",
+    4,
+    "benchmark",
+    "--scripted",
+    "--clean",
+  ],
+  [
+    "regression",
+    "Regression tests",
+    "Repeat clean and faulty payment and currency cases.",
+    8,
+    "benchmark",
+    "--scripted",
+  ],
+  [
+    "explore",
+    "Codex exploration",
+    "Explore transfers, payments and currency. Uses your Codex sign-in.",
+    6,
+    "explore",
+  ],
+  [
+    "visual",
+    "Visual comparison",
+    "Compare three pages on desktop and mobile.",
+    6,
+    "visual",
+  ],
+  [
+    "demo",
+    "Visual defect demo",
+    "Check six controls and four deliberate layout faults.",
+    10,
+    "visual",
+    "--demo",
+  ],
+];
+const mime = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".png": "image/png",
+  ".json": "application/json",
+  ".md": "text/plain",
+  ".txt": "text/plain",
+};
+const allowed =
+  /^\/reports\/(?:(?:history|analytics)\.html|[\w-]+\/(?:index\.html|summary\.(?:json|md)|defects\/BUG-[A-F0-9]+\.md|regressions\/\w+\.(?:json|ts\.txt)|evidence\/(?:\d+\.(?:json|png)|[\w-]+\/(?:reference|current|diff)\.png)))$/;
+function readRun(id) {
+  try {
+    return JSON.parse(
+      readFileSync(resolve("reports", id, "summary.json"), "utf8"),
+    );
+  } catch {
+    return null;
+  }
+}
+function short(r) {
+  return {
+    id: r.id,
+    title: r.title,
+    date: r.started,
+    status: r.status,
+    total: r.checks.length,
+    findings: r.findings.length,
+    planted: r.findings.filter((f) => f.kind === "confirmed").length,
+    issues: r.checks.filter((c) => c.kind === "issue").length,
+  };
+}
+export function center() {
+  const history = rebuild(resolve("reports")).map(short);
+  let job = null,
+    child = null;
+  function update() {
+    if (!job?.run) return;
+    const r = readRun(job.run);
+    if (!r) return;
+    job.checks = r.checks
+      .filter((c) => !c.source.endsWith("independent browser replay"))
+      .map((c) => ({ name: c.name, kind: c.kind }));
+    if (r.finished && existsSync(resolve("reports", r.id, "index.html")))
+      job.result = short(r);
+  }
+  function start([id, , , , script, ...args]) {
+    job = {
+      id,
+      key: randomUUID(),
+      started: Date.now(),
+      state: "Running",
+      checks: [],
+    };
+    child = fork("scripts/" + script + ".mjs", args, {
+      env: { ...process.env, VIBIUM_CENTER: "1" },
+      detached: process.platform !== "win32",
+      windowsHide: true,
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+    });
+    child.on("message", (m) => {
+      if (typeof m?.run === "string" && /^[\w-]+$/.test(m.run)) job.run = m.run;
+    });
+    child.on("error", () => {
+      job.error = "Unable to launch the test process.";
+    });
+    child.once("close", (code) => {
+      update();
+      job.finished = Date.now();
+      job.state =
+        job.state === "Stopping" ? "Stopped" : job.result?.status || "Failed";
+      job.exit = code;
+      if (job.result) history.unshift(job.result);
+      else if (job.state !== "Stopped")
+        job.error =
+          "No complete report was produced. Check the browser installation and suite prerequisites.";
+      child = null;
+    });
+  }
+  function stop() {
+    if (!child || job.state === "Stopping") return;
+    const pid = child.pid;
+    if (!pid) return;
+    try {
+      if (process.platform === "win32") {
+        const kill = spawnSync(
+          "taskkill.exe",
+          ["/PID", String(pid), "/T", "/F"],
+          { windowsHide: true },
+        );
+        if (kill.status !== 0) throw Error();
+      } else process.kill(-pid, "SIGKILL");
+      job.state = "Stopping";
+    } catch {
+      job.error = "Could not stop the process. Check its status and retry.";
+    }
+  }
+  const server = createServer((req, res) => {
+    const host = "127.0.0.1:" + server.address().port;
+    const path = req.url;
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    const send = (status, data = "", type = "text/plain") => {
+      res.writeHead(status, {
+        "Content-Type": type + (type === "image/png" ? "" : "; charset=utf-8"),
+      });
+      res.end(data);
+    };
+    if (req.headers.host !== host) return send(403);
+    try {
+      if (req.method === "POST") {
+        if (
+          req.headers.origin !== "http://" + host ||
+          req.headers["x-vibium"] !== "center"
+        )
+          return send(403);
+        if (path === "/stop/" + job?.key && child) {
+          stop();
+          return send(202);
+        }
+        const suite = suites.find(([id]) => path === "/start/" + id);
+        if (!suite) return send(404);
+        if (child) return send(409);
+        start(suite);
+        return send(202);
+      }
+      if (req.method !== "GET") return send(405);
+      if (path === "/state") {
+        if (child) update();
+        return send(
+          200,
+          JSON.stringify({
+            suites: suites.map((s) => s.slice(0, 4)),
+            job,
+            history: history.slice(0, 8),
+            busy: !!child,
+          }),
+          "application/json",
+        );
+      }
+      if (allowed.test(path)) {
+        const file = resolve("." + path);
+        if (realpathSync(file) !== file) return send(404);
+        if (extname(file) === ".html") {
+          const html = readFileSync(file, "utf8").replace(
+            /<(nav|header)>/,
+            '<$1><a href="/">← Command center</a> ',
+          );
+          return send(200, html, mime[".html"]);
+        }
+        return send(200, readFileSync(file), mime[extname(file)]);
+      }
+      if (!["/", "/center.css", "/center.js"].includes(path)) return send(404);
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      );
+      const asset = path === "/" ? "/index.html" : path;
+      return send(
+        200,
+        readFileSync(new URL("." + asset, import.meta.url)),
+        mime[extname(asset)],
+      );
+    } catch {
+      return send(404);
+    }
+  });
+  server.shutdown = () => {
+    stop();
+    server.close();
+  };
+  return server;
+}

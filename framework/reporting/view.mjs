@@ -46,7 +46,7 @@ export function renderDashboard(d) {
   ];
   return page(
     d.title,
-    `<a href="../history.html">Run history ↗</a></nav><header><h1>${esc(d.title)}</h1>${badge(d.status)}</header>
+    `<a href="../analytics.html">Analytics</a> · <a href="../history.html">Run history ↗</a></nav><header><h1>${esc(d.title)}</h1>${badge(d.status)}</header>
  <div class="sub">${esc(d.started)} · ${esc(d.environment)} · Vibium ${esc(d.version)} · Exit ${esc(d.exitCode)}</div>
  <section>${metrics.map(([n, l]) => `<div><strong>${n}</strong><small>${l}</small></div>`).join("")}</section>
  ${d.reference ? `<article><div class="row">${badge(d.reference.approved ? "Approved reference" : "Pending review")}<code>${esc(d.reference.id)}</code></div><p>Pink marks changed pixels. Open an image for a full-size view.</p></article>` : ""}
@@ -84,6 +84,6 @@ export function renderDashboard(d) {
 export function renderHistory(runs) {
   return page(
     "Run history",
-    `<small>Local reports</small></nav><header><h1>Run history</h1></header>${runs.map((r) => `<article><div class="row"><a href="${esc(r.id)}/index.html"><b>${esc(r.title)}</b></a>${badge(r.status)}</div><p>${esc(r.started)} · ${esc(r.environment)}</p><small>${r.checks.length} checks · ${r.findings.length} findings</small></article>`).join("")}`,
+    `<a href="analytics.html">Analytics ↗</a></nav><header><h1>Run history</h1></header>${runs.map((r) => `<article><div class="row"><a href="${esc(r.id)}/index.html"><b>${esc(r.title)}</b></a>${badge(r.status)}</div><p>${esc(r.started)} · ${esc(r.environment)}</p><small>${r.checks.length} checks · ${r.findings.length} findings</small></article>`).join("")}`,
   );
 }

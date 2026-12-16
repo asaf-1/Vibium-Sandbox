@@ -172,6 +172,8 @@ async function run() {
             " rows from the capture. Only the shared area was compared."
           : "");
       publish({
+        seeded: Boolean(seed),
+        score: seed ? (detected ? "detected" : "missed") : undefined,
         kind: detected
           ? "confirmed"
           : type
