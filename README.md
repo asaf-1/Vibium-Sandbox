@@ -36,15 +36,44 @@ After installation, double-click **Command Center.cmd** on Windows or run `npm r
 3. Try **Visual defect demo** to inspect four planted layout problems. The demo and **Regression tests** deliberately return a failed result when they detect the seeded defects.
 4. Use **Run history** to review earlier reports and **Analytics** to compare results.
 
-The server listens on the local computer and runs one job at a time. **Visual comparison** checks the current reference. **Codex exploration** requires a signed-in Codex CLI and sends simulated observations to Codex. All six suites use local practice pages. The external bank suite is unavailable through this interface.
+The server listens on the local computer and runs one job at a time. All six suites use local practice pages. The external bank suite is unavailable through this interface.
 
-The three mission tabs use the same reporting history as the test suites.
+### How the Command Center works
+
+You can start a browser run or inspect saved evidence offline. A coverage draft opens in Explore and waits for you to start it.
+
+```mermaid
+flowchart TD
+    CC["Command Center"] --> Run["Test suites · Explore · Verify"]
+    CC --> Bench["New benchmark round"]
+    CC --> Saved["Saved runs"]
+    Run --> Browser["Vibium + Chrome"]
+    Bench --> Browser
+    Browser --> Bank["Local bank simulations"]
+    Bank --> Reports["Run reports and evidence"]
+    Saved --> Reports
+    Reports --> Scores["Benchmark scorecards"]
+    Reports --> History["History · Analytics · Defects"]
+    Reports --> Review["Investigate offline"]
+    Reports --> Coverage["Coverage and plans"]
+    Contract["Optional QA-CONTRACT.md"] -.-> Coverage
+    Import["Sanitized JSON import"] -.-> Review
+    classDef primary fill:#10283f,stroke:#10283f,color:#ffffff
+    classDef result fill:#d6f8ec,stroke:#058672,color:#10283f
+    class CC,Browser primary
+    class Reports,Scores,History,Coverage,Review result
+```
+
+### Choose a workflow
+
+After a fresh clone, start with **Test suites**. Clean controls, regression tests, adaptive input checks and both visual suites run without an AI account. **Codex exploration** runs a predefined set of cases with a signed-in Codex CLI. The optional private QA kit for custom missions is excluded from this repository.
 
 - **Explore** accepts a supported request such as `Explore transfers after reload`. It requires the private QA kit and a signed-in Codex CLI. Simulated observations go to Codex.
-- **Verify** replays a saved mission finding against the local simulation. Choose the finding and its original run to check whether the symptom still occurs.
+- **Verify** replays a saved Explore receipt finding twice on fresh local pages. Choose the finding and its original run to check whether the symptom still occurs. Visual and adaptive input findings are outside this workflow.
 - **Investigate** reviews evidence from a completed run or a sanitized JSON export in `artifacts/imports/`. It explains the result without opening the bank or rerunning the test.
+- **Benchmark** runs a six-case round with the private QA kit and Codex. Choose **Saved results** to review existing rounds offline.
 
-Verify and Investigate run locally without a Codex call. Select **Open full report** after a job finishes to review the evidence.
+Verify and Investigate run locally without a Codex call. Select **Open full report** after a job finishes to review the evidence. Use **Defects** to trace a finding across runs or **Coverage & plans** to review missing checks and preview a retest.
 
 **Stop run** interrupts the active process. An interrupted run may leave partial evidence without a final report. Closing the tab leaves the server running. Press Ctrl+C in its terminal to stop it.
 
@@ -66,25 +95,56 @@ This runs four checks on local practice pages. A successful run exits with code 
 | Visual regression | Compares desktop and phone-width screenshots and checks visibility, position, overlap and horizontal overflow. |
 | Locator comparison | Measures CSS, labels or text, accessible roles and names, local descriptions and image matching against the same six controls. |
 | Reporting | Writes an HTML dashboard, Markdown defect reports, JSON evidence and a local run history. |
+| [Adaptive input checks](#adaptive-input-checks) | Chooses follow-up inputs based on the browser response and replays unexpected results. |
+| [Mission benchmark](#mission-benchmark) | Scores detections, misses, false alarms and reproductions alongside elapsed time and Codex usage. |
+| [Defect lifecycle and coverage](#defects-coverage-and-mission-plans) | Tracks findings across runs and drafts checks for gaps in local simulation coverage. |
+| [Report storage](#report-storage) | Consolidates run statistics and removes eligible expired evidence while preserving findings. |
 
 ## Local commands
 
 | Command | Purpose | Expected outcome |
 | --- | --- | --- |
+| `npm run center` | Start the Command Center | Open `http://127.0.0.1:4317/` |
 | `npm run test:local -- --clean` | Run clean payment and currency cases twice | Exit 0 |
 | `npm run test:local` | Include deliberately faulty receipts | Exit 1 when the defects are caught |
+| `npm run test:edges` | Run twelve adaptive checks on transfer and payment forms | Exit 0 for clean, 1 for suspected findings, 2 for interruption |
 | `npm run visual` | Compare six screenshots across three pages | Exit 0 if unchanged |
 | `npm run visual:demo` | Add four deliberate layout changes | Exit 1 when changes are found |
+| `npm run visual:capture` | Capture proposed visual references | Inspect all six images before approval |
+| `npm run visual:approve -- REFERENCE_ID` | Approve a reviewed reference set by its exact ID | Updates the local reference used for comparison |
 | `npm run explore` | Run six guided cases and verify generated tests | Exit 0 if all controls and detections score correctly |
 | `npm run locators` | Measure accuracy and lookup time across 90 trials | Review `reports/phase3.md` and the dashboard |
+| `npm run analytics` | Rebuild history and analytics from retained reports | Open `reports/analytics.html` |
+| `npm run review -- reports/RUN_ID` | Rebuild a report from a scored run directory containing `score.json` | New evidence review without a browser run |
 | `npm run typecheck` | Check TypeScript without emitting files | Exit 0 if valid |
 | `npm run test:framework` | Test the runner, reporting, generator and visual checks | Exit 0 if all tests pass |
 
-Only `npm run explore` in this table needs Codex. It requires a recent Codex CLI signed into ChatGPT and uses the account's Codex allowance. The browser stays on local simulation pages. The runner sends synthetic page text, control names and receipts to Codex. It accepts no external target URL.
+Of the commands above, only `npm run explore` requires Codex. It uses a recent Codex CLI signed into ChatGPT and consumes the account's Codex allowance. The browser stays on local simulation pages. The runner sends synthetic page text, control names and receipts to Codex. It accepts no external target URL.
+
+### Mission commands
+
+Replace `RUN_ID` with a folder name from `reports/` and `BUG_ID` with a finding ID from the original mission. Planning, custom exploration and fresh benchmarks require the private QA kit and a signed-in Codex CLI.
+
+| Command | Result |
+| --- | --- |
+| `npm run mission -- "Explore transfers after reload"` | Preview a plan in `reports/mission-*/plan.json` without operating the browser. This still calls Codex. |
+| `npm run mission:explore -- "Explore transfers after reload"` | Run a clean case and a planted case, then replay discrepancies on fresh pages. |
+| `npm run mission:benchmark` | Run all three workflows and save a scorecard. |
+| `npm run mission:verify -- BUG_ID RUN_ID` | Replay offline. Exit 0 means verified fixed, 1 means reproduced and 2 means blocked or inconclusive. |
+| `npm run mission:investigate -- RUN_ID` | Review saved evidence offline and suggest the next diagnostic. |
+| `npm run mission:investigate -- --import sample.json` | Analyze a sanitized Playwright JSON report from `artifacts/imports/sample.json` locally. |
+
+For manual experiments, `npm run hunt` and `npm run benchmark` wait for independent operators to submit observations. See the [operator instructions](docs/exploration.md) before starting either command.
 
 ## Defects, coverage and mission plans
 
 In the Command Center, open **Defects** to filter by source and status. Expand a finding to see its report history. A repeat in a separate run is recurring. A linked, successful verification on the matching target can mark an unseeded issue fixed. A later observation reopens it. An ordinary passing run, missing evidence or a planted fault cannot establish a fix.
+
+<p align="center">
+  <img src="docs/assets/defect-history.gif" alt="Filter the defect list by source and status, expand a recurring transfer finding and open the original report." width="900" />
+</p>
+
+### From coverage gaps to mission drafts
 
 **Coverage & plans** shows local mission evidence for the current simulator build. An optional, Git-ignored `QA-CONTRACT.md` in the Vibium root supplies a local inventory. The server rereads it when the dashboard refreshes. No other repository or website is queried. To use the contract, supply a local export in this format.
 
@@ -103,6 +163,10 @@ Use a unique ID and positive integer revision per feature. Increment the revisio
 
 Coverage gaps generate a draft using reviewed local controls. **Review draft** or **Preview retest** fills in Explore. Only **Start exploration** runs the mission. A changed revision still needs a requirements review and simulator update. New IDs receive a planning checklist until a local workflow is registered. Local evidence cannot certify the external application.
 
+<p align="center">
+  <img src="docs/assets/coverage-plans.gif" alt="A sample contract flags a changed transfer rule and a new feature. Review draft opens the transfer check in Explore without running it." width="900" />
+</p>
+
 ## Adaptive input checks
 
 Choose **Test suites → Adaptive input checks** or run `npm run test:edges`. Vibium tries six starting inputs and chooses a follow-up for each based on the browser response. These twelve checks use the existing local forms with fault injection disabled. They run offline without Codex.
@@ -115,7 +179,11 @@ Open **Benchmark** in the Command Center. Choose **Run new benchmark** for a fre
 
 Use **Saved results** to review eligible three-workflow missions offline. Select a combined entry to pool rounds from the same simulator build. **Found** counts correctly identified planted defects, **Clean** counts correctly cleared controls and **Repeated** counts detections reproduced on a fresh page. Interrupted rounds stay out of the scorecard.
 
-With the private QA kit installed and Codex signed in, run `npm run mission:benchmark` for one round on the local simulator. This uses Codex credits or account quota. Each of transfers, payments and currency conversion gets one clean case and one planted defect in random order. Replays and regression checks do not add trials.
+<p align="center">
+  <img src="docs/assets/benchmark-results.gif" alt="Switch from one six-case benchmark to three combined rounds, compare workflow scores and open a round's evidence." width="900" />
+</p>
+
+Each round tests transfers, scheduled payments and currency formatting. Each workflow gets one clean case and one planted defect in random order. Replays and regression checks do not add trials.
 
 Open the printed `benchmark.md` path for results and links to the browser evidence. The same folder contains `metrics.json`. Timing covers the entire mission, including replays. Missing token counts appear as unavailable. Misses, false alarms, inconclusive cases and failed reproductions return a nonzero exit code.
 
@@ -151,6 +219,7 @@ The shared reporter updates this offline dashboard automatically, including afte
 | `npm run flow` | Register, sign in, transfer funds and verify reloaded balances |
 | `npm test` | Run the end-to-end suite sequentially |
 | `npm run reliability -- 5` | Repeat the transfer workflow in five separate processes |
+| `npm run agent` | Run the optional legacy Claude Code suite against the configured bank. Requires a separate sign-in and consumes subscription usage. |
 
 ## Documentation
 
