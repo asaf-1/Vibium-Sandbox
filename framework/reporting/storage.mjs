@@ -1,3 +1,4 @@
+import { liveRun } from "../bank/live-coverage.mjs";
 import {
   existsSync,
   readFileSync,
@@ -61,7 +62,9 @@ export function manage(parent, runs, clean = false, now = Date.now()) {
     const protectedIds = new Set(),
       candidates = [];
     const note = (text) => {
-      for (const match of text.matchAll(/(?:reports[\\/]|\.\.\/)([\w-]+)\//g))
+      for (const match of text.matchAll(
+        /(?:reports[\\/]|\.\.\/(?!reports\/))([\w-]+)\//g,
+      ))
         protectedIds.add(match[1]);
     };
     for (const folder of ["obsidian-vault/Plans", "docs"]) {
@@ -112,7 +115,15 @@ export function manage(parent, runs, clean = false, now = Date.now()) {
       )
         candidates.push(row);
     }
+    // Preserve a successful reference for each deployed workflow across unrelated runs.
+    const latestLive = new Map();
     for (const r of runs) {
+      const live = liveRun(r);
+      if (live?.passed && !live.verify) {
+        const last = latestLive.get(live.workflow);
+        if (!last || r.finished > last.finished)
+          latestLive.set(live.workflow, r);
+      }
       const row = {
         id: r.id,
         started: r.started,
@@ -137,6 +148,7 @@ export function manage(parent, runs, clean = false, now = Date.now()) {
       if (["Completed", "Failed", "Needs review"].includes(r.status))
         candidates.push(row);
     }
+    for (const r of latestLive.values()) protectedIds.add(r.id);
     const rows = [...records.values()].sort((a, b) =>
       b.started.localeCompare(a.started),
     );

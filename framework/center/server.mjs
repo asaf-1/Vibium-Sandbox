@@ -1,3 +1,4 @@
+import { liveAnalytics } from "../bank/analytics.mjs";
 import { candidates, replay } from "../bank/review.mjs";
 import { liveRun, liveCoverage } from "../bank/live-coverage.mjs";
 import { storage } from "../reporting/storage.mjs";
@@ -166,6 +167,7 @@ export function center() {
                 "liveExplore",
                 "visual",
                 "liveVerify",
+                "liveBenchmark",
               ].includes(input.mode)
             )
               throw Error("Only live bank checks are available.");
@@ -201,6 +203,7 @@ export function center() {
         return send(
           200,
           JSON.stringify({
+            analytics: liveAnalytics(history),
             lifecycle: candidates(history),
             coverage: liveCoverage(history),
             storage: usage,

@@ -7,6 +7,13 @@ const esc = (s) =>
     .replaceAll('"', "&quot;");
 const link = (id) => "/reports/" + id + "/index.html";
 const tasks = {
+  analytics: ["Analytics", 0, "", ""],
+  liveBenchmark: [
+    "Benchmark",
+    3,
+    "Run live benchmark",
+    "Measure login and readiness in three fresh browsers.",
+  ],
   visual: [
     "Visual testing",
     4,
@@ -62,7 +69,13 @@ let data,
   sending = false,
   notice = "",
   preview = true;
-const extra = ["visual", "investigate", "liveVerify"];
+const extra = [
+  "analytics",
+  "liveBenchmark",
+  "visual",
+  "investigate",
+  "liveVerify",
+];
 for (const id of extra) $(id).onclick = () => choose(id);
 $("finding").onchange = $("saved").onchange = () => render();
 function options(id, rows, empty) {
@@ -78,7 +91,80 @@ function options(id, rows, empty) {
   );
   if (rows.some(([v]) => v === old)) el.value = old;
 }
+function analytics() {
+  const a = data.analytics;
+  const time = (ms) =>
+    ms == null ? "Unavailable" : (ms / 1000).toFixed(2) + " s";
+  const show = (id, html) => {
+    if ($(id).innerHTML !== html) $(id).innerHTML = html;
+  };
+  show(
+    "metrics",
+    [
+      [a.primary, "Live runs"],
+      [a.passed, "Passed"],
+      [a.blocked, "Blocked"],
+      [a.review, "Need review"],
+      [a.replays, "Replays"],
+      [a.benchmarks.length, "Benchmarks"],
+    ]
+      .map(
+        ([n, label]) =>
+          "<div><strong>" + n + "</strong><small>" + label + "</small></div>",
+      )
+      .join(""),
+  );
+  show(
+    "timings",
+    a.rows
+      .map(
+        (r) =>
+          '<a class="metricRow" href="' +
+          link(r.latest) +
+          '"><b>' +
+          esc(r.title) +
+          "<small>Vibium " +
+          esc(r.version) +
+          "</small></b><span>" +
+          r.passed +
+          " of " +
+          r.runs +
+          ' passed<progress max="' +
+          r.runs +
+          '" value="' +
+          r.passed +
+          '"></progress></span><span>Median ' +
+          time(r.medianMs) +
+          "<small>Latest: " +
+          esc(r.status) +
+          "</small></span></a>",
+      )
+      .join("") || "<p>No live workflows recorded yet.</p>",
+  );
+  show(
+    "rounds",
+    a.benchmarks
+      .map(
+        (r) =>
+          '<a href="' +
+          link(r.id) +
+          '"><b>' +
+          esc(r.status) +
+          " / " +
+          new Date(r.date).toLocaleString() +
+          "</b><small>Vibium " +
+          esc(r.version) +
+          " / Median " +
+          time(r.medianMs) +
+          "</small><small>Successful samples: " +
+          (r.samples.map(time).join(", ") || "None") +
+          "</small></a>",
+      )
+      .join("") || "<p>No live benchmark yet.</p>",
+  );
+}
 function review() {
+  analytics();
   const { history, lifecycle } = data;
   options(
     "saved",
@@ -231,7 +317,10 @@ function render() {
     .join(":");
   $("action").disabled = sending || current?.state === "Stopping";
   if (!busy && mode === "liveVerify" && !selected) $("action").disabled = true;
-  $("monitor").hidden = $("activity").hidden = mode === "investigate";
+  $("monitor").hidden = $("activity").hidden = [
+    "investigate",
+    "analytics",
+  ].includes(mode);
   $("count").hidden =
     $("progress").hidden =
     $("time").hidden =
@@ -285,6 +374,23 @@ function render() {
       : (bank.status === "Missing"
           ? "No bank test inventory supplied."
           : "Invalid bank test inventory.") + " Overlap is unknown.";
+  if (bank.changes) {
+    const c = bank.changes;
+    $("inventory").textContent +=
+      " Since " +
+      c.from +
+      ": " +
+      c.added +
+      " added, " +
+      c.removed +
+      " removed, " +
+      c.remapped +
+      " remapped, " +
+      c.newUnmapped +
+      " newly unmapped.";
+  } else if (bank.comparison === "Invalid")
+    $("inventory").textContent +=
+      " Previous inventory is invalid or not older.";
   const cards = rows
     .map((r) => {
       const title = r.latest

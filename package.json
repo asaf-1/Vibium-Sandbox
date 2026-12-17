@@ -29,6 +29,7 @@
     "visual:approve": "node scripts/visual.mjs --approve",
     "test:framework": "node --test \"tests/*.test.mjs\"",
     "center": "node scripts/center.mjs",
+    "bank:benchmark": "node scripts/bank-benchmark.mjs",
     "bank:connect": "node scripts/bank-connect.mjs",
     "bank:visual": "node scripts/bank-visual.mjs",
     "bank:explore": "node scripts/bank-explore.mjs",

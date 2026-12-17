@@ -55,6 +55,12 @@ test("retention saves history first, preserves references and ignores unrelated 
       finishedAt: "2026-01-02",
     }),
   );
+  mkdirSync("obsidian-vault/Plans", { recursive: true });
+  runs.push(make(35));
+  writeFileSync(
+    "obsidian-vault/Plans/review.md",
+    "[Review](../../reports/qa-35/index.html)",
+  );
   const ledger = join(dir, "statistics.json");
   writeFileSync(ledger, "broken");
   assert.throws(() => manage(dir, runs, true, now));
@@ -64,7 +70,7 @@ test("retention saves history first, preserves references and ignores unrelated 
   const kept = runs.filter((r) => existsSync(join(dir, r.id)));
   assert.deepEqual(
     kept.map((r) => r.id),
-    [0, 1, 2, 3, 4, 6, 29, 32, 33, 34].map((n) => "qa-" + n),
+    [0, 1, 2, 3, 4, 6, 29, 32, 33, 34, 35].map((n) => "qa-" + n),
   );
   assert.equal(existsSync(join(dir, id)), false);
   assert.equal(manage(dir, kept, true, now).length, 3);

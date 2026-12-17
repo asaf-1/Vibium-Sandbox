@@ -61,6 +61,24 @@ test("inventory requires unique test IDs and explicit mappings, independent of e
   assert.equal(bank.counts.unmapped, 1);
   assert.equal(rows[2].mapped, 849);
   assert.equal(rows[2].runs, 0);
+  writeFileSync(
+    "artifacts/imports/bank-inventory.previous.json",
+    JSON.stringify({
+      date: "2026-12-16",
+      tests: [
+        { id: "0", workflow: "bank" },
+        { id: "old", workflow: "transfer" },
+      ],
+    }),
+  );
+  assert.deepEqual(inventory().changes, {
+    from: "2026-12-16",
+    added: 849,
+    removed: 1,
+    remapped: 1,
+    newUnmapped: 1,
+  });
+  assert.ok(!JSON.stringify(inventory()).includes('"old"'));
   save([...tests, tests[0]]);
   assert.equal(inventory().status, "Invalid");
   save([{ id: "x", workflow: "typo" }]);

@@ -33,6 +33,11 @@ export function catalog(history) {
 // The browser selects a supported operation. Script names and flags are fixed here.
 export function command(input, choices) {
   const { mode, text, run, bug, file } = input;
+  if (mode === "liveBenchmark") {
+    if (Object.keys(input).length !== 1)
+      throw Error("Live benchmark settings are fixed.");
+    return [mode, "Sandbox Bank readiness benchmark", "", 3, "bank-benchmark"];
+  }
   if (mode === "visual") {
     if (Object.keys(input).length !== 1)
       throw Error("Visual settings are fixed.");

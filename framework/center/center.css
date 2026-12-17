@@ -613,3 +613,65 @@ button:disabled {
 #lifecycle {
   margin-top: 20px;
 }
+
+.grid:has(#analyticsInfo:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid:has(#analyticsInfo:not([hidden])) > div {
+  display: none;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+#metrics div {
+  background: #eef6fa;
+  padding: 15px;
+  border-radius: 10px;
+}
+#metrics strong {
+  color: #0d5360;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+#analyticsInfo small,
+#rounds small {
+  display: block;
+  margin-top: 6px;
+  color: #51667a;
+}
+.metricRow,
+#rounds a {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid #d9e2ec;
+  padding: 15px 0;
+  color: #13314b;
+}
+.metricRow {
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 24px;
+}
+.metricRow progress {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  height: 6px;
+  accent-color: #00866e;
+}
+.metricRow:hover,
+#rounds a:hover {
+  background: #f3faf8;
+}
+#rounds {
+  max-height: 260px;
+  overflow: auto;
+}
+@media (max-width: 700px) {
+  .metricRow {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

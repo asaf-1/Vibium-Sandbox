@@ -37,12 +37,41 @@
         <button id="visual" aria-pressed="false">Visual testing</button>
         <button id="investigate" aria-pressed="false">Investigate</button>
         <button id="liveVerify" aria-pressed="false">Verify</button>
+        <button id="analytics" aria-pressed="false">Analytics</button>
+        <button id="liveBenchmark" aria-pressed="false">Benchmark</button>
       </div>
       <div id="alert" role="alert"></div>
       <div class="grid">
         <section>
           <h2 id="panelTitle">Live bank</h2>
 
+          <div id="analyticsInfo" hidden>
+            <p>Retained live reports for agents-playground-app.onrender.com</p>
+            <div id="metrics"></div>
+            <h3>Workflow results</h3>
+            <div id="timings"></div>
+            <small
+              >Select a workflow to open its latest report. Median times include
+              successful runs only. Replay and benchmark runs are counted
+              separately. Times include browser startup and any Render wake-up
+              delay.</small
+            >
+          </div>
+          <div id="liveBenchmarkInfo" class="mission" hidden>
+            <b>Read-only readiness benchmark</b>
+            <p>
+              Three fresh Chrome sessions open the deployed login page and check
+              the bank readiness endpoint. Timing starts before Chrome launches
+              and ends when readiness is confirmed.
+            </p>
+            <small
+              >No customers, transfers or Codex calls. The first blocked attempt
+              stops the round. The median requires all three attempts to
+              pass.</small
+            >
+            <h3>Saved rounds</h3>
+            <div id="rounds"></div>
+          </div>
           <div id="visualInfo" class="mission" hidden>
             <b>Login and signup</b>
             <p>
@@ -211,8 +240,9 @@
             <h3>Report storage (all runs)</h3>
             <small id="storage"></small>
             <p>
-              Automatic cleanup keeps the latest five successful runs, failures
-              for 30 days and protected evidence.
+              Automatic cleanup keeps the latest five successful runs, the
+              latest pass per live workflow, failures for 30 days and protected
+              evidence.
             </p>
             <small role="status" id="cleanResult"></small>
           </div>

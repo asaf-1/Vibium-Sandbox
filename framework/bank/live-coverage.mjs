@@ -4,6 +4,12 @@ import { resolve } from "node:path";
 import { bankOrigin } from "./connection.mjs";
 
 const workflows = {
+  liveBenchmark: [
+    "Sandbox Bank readiness benchmark",
+    "Vibium live benchmark",
+    3,
+    "Fresh browser and readiness",
+  ],
   bank: [
     "Sandbox Bank connection",
     "Read-only Vibium browser",
@@ -68,7 +74,11 @@ export function liveRun(r) {
     r.findings.some((f) => f?.kind !== "suspected")
   )
     return null;
+  const samples = r.checks
+    .filter((c) => c.kind === "clean" && /^elapsedMs=\d{1,9}$/.test(c.detail))
+    .map((c) => Number(c.detail.slice(10)));
   const passed =
+    (workflow !== "liveBenchmark" || samples.length === 3) &&
     r.status === "Completed" &&
     r.exitCode === 0 &&
     r.checks.length === count &&
@@ -79,6 +89,9 @@ export function liveRun(r) {
     id: r.id,
     title: r.title,
     date: r.started,
+    version: r.version ?? "unknown",
+    durationMs: Date.parse(r.finished) - Date.parse(r.started),
+    samples,
     workflow,
     method,
     target: bankOrigin,
@@ -95,8 +108,8 @@ export function liveRun(r) {
 }
 
 // Only explicit workflow mappings count. Test names alone cannot establish overlap.
-export function inventory() {
-  const path = resolve("artifacts/imports/bank-inventory.json");
+function loadInventory(name) {
+  const path = resolve("artifacts/imports", name);
   try {
     const stat = lstatSync(path);
     if (!stat.isFile() || stat.size > 2_000_000 || realpathSync(path) !== path)
@@ -109,7 +122,7 @@ export function inventory() {
       !tests.length
     )
       throw Error();
-    const ids = new Set(),
+    const ids = new Map(),
       counts = {
         visual: 0,
         liveExplore: 0,
@@ -128,27 +141,54 @@ export function inventory() {
         !Object.hasOwn(counts, test.workflow)
       )
         throw Error();
-      ids.add(test.id.trim());
+      ids.set(test.id.trim(), test.workflow);
       counts[test.workflow]++;
     }
-    return { status: "Loaded", date, total: ids.size, counts };
+    return { status: "Loaded", date, total: ids.size, counts, ids };
   } catch (e) {
     return { status: e.code === "ENOENT" ? "Missing" : "Invalid" };
   }
 }
-export function liveCoverage(history, bank = inventory()) {
-  const rows = Object.entries(workflows).map(([id, [title, , , method]]) => {
-    const runs = history.filter((r) => r.workflow === id);
+export function inventory() {
+  const { ids, ...current } = loadInventory("bank-inventory.json");
+  if (!ids) return current;
+  const prior = loadInventory("bank-inventory.previous.json");
+  if (!prior.ids || prior.date >= current.date)
     return {
-      id,
-      title,
-      method,
-      runs: runs.length,
-      passed: runs.filter((r) => r.passed).length,
-      latest: runs[0]?.id,
-      status: runs[0]?.status ?? "Untested",
-      mapped: bank.counts?.[id] ?? null,
+      ...current,
+      comparison: prior.status === "Missing" ? "Missing" : "Invalid",
     };
-  });
+  const changes = {
+    from: prior.date,
+    added: 0,
+    removed: 0,
+    remapped: 0,
+    newUnmapped: 0,
+  };
+  for (const [id, workflow] of ids) {
+    if (!prior.ids.has(id)) changes.added++;
+    else if (prior.ids.get(id) !== workflow) changes.remapped++;
+    if (workflow === "unmapped" && prior.ids.get(id) !== "unmapped")
+      changes.newUnmapped++;
+  }
+  for (const id of prior.ids.keys()) if (!ids.has(id)) changes.removed++;
+  return { ...current, comparison: "Loaded", changes };
+}
+export function liveCoverage(history, bank = inventory()) {
+  const rows = Object.entries(workflows)
+    .filter(([id]) => id !== "liveBenchmark")
+    .map(([id, [title, , , method]]) => {
+      const runs = history.filter((r) => r.workflow === id && !r.verify);
+      return {
+        id,
+        title,
+        method,
+        runs: runs.length,
+        passed: runs.filter((r) => r.passed).length,
+        latest: runs[0]?.id,
+        status: runs[0]?.status ?? "Untested",
+        mapped: bank.counts?.[id] ?? null,
+      };
+    });
   return { target: bankOrigin, bank, rows };
 }

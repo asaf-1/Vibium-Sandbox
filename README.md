@@ -12,6 +12,10 @@ The banking tests are based on **Sandbox Bank**, the practice application from *
 
 The Command Center runs against the deployed website. Separate terminal tools exercise local simulations and deliberately planted faults. Their results do not establish live bank coverage.
 
+<p align="center">
+  <img src="docs/assets/command-center.gif" alt="Vibium Sandbox Command Center walkthrough showing test suites, exploration, visual testing, benchmark results and analytics, then opening a live regression report with 13 passed checks." width="960" />
+</p>
+
 ## Installation
 
 Install Git, Node.js 22 or later and npm. Run the following commands from a terminal.
@@ -31,13 +35,13 @@ After installation, double-click **Command Center.cmd** on Windows or run `npm r
 
 1. Choose **Check bank connection** for a read-only first run. Allow up to five minutes for Render to wake up.
 2. For authorized sandbox writes, choose **Customer session** or **Own transfer**. Both create a disposable customer. The transfer also moves $1 between that customer's own accounts.
-3. Select **Open full report** or choose a report under **Live run history**. The Command Center only serves reports from the six deployed workflows.
+3. Select **Open full report** or choose a report under **Live run history**. The Command Center serves the six deployed workflows and the read-only benchmark.
 
 The local server runs one job at a time. Stopping a run closes the worker and cannot undo a submitted registration or transfer. Review available evidence before starting another run. Closing the tab leaves the server running. Press Ctrl+C in the terminal to stop it.
 
 ### Live commands and side effects
 
-Run these commands from the repository root. A fresh installation can run all six workflows without the private QA kit. Only live exploration additionally needs a signed-in Codex CLI. Use the write workflows only with permission to create sandbox data. Generated customers remain on the deployed site after logout.
+Run these commands from the repository root. A fresh installation can run all six workflows and the readiness benchmark without the private QA kit. Only live exploration additionally needs a signed-in Codex CLI. Use the write workflows only with permission to create sandbox data. Generated customers remain on the deployed site after logout.
 
 | Command Center               | Terminal command                                                     | Checks | Data created on the bank                  |
 | ---------------------------- | -------------------------------------------------------------------- | -----: | ----------------------------------------- |
@@ -47,8 +51,15 @@ Run these commands from the repository root. A fresh installation can run all si
 | Test suites                  | `npm run bank:regression`                                            |     13 | One customer and a synthetic payee        |
 | Explore                      | `npm run bank:explore -- limits` or `npm run bank:explore -- drafts` |      9 | One customer                              |
 | Visual testing               | `npm run bank:visual`                                                |      4 | None                                      |
+| Benchmark                    | `npm run bank:benchmark`                                             |      3 | None                                      |
 
 A completed run writes `index.html`, `summary.json`, `summary.md` and per-check evidence under `reports/qa-*/`. A blocked run can stop before the planned check count. Check the last recorded step before repeating any write.
+
+### Live analytics and benchmark
+
+**Analytics** reads retained live reports without opening a browser. It groups results by workflow and Vibium version, counts blocked runs separately and shows median elapsed time for successful runs. Verification replays and benchmark rounds are excluded from primary totals. The latest result links to its evidence. Expired reports and older records without verified targets cannot be counted as live evidence.
+
+**Benchmark** or `npm run bank:benchmark` launches three fresh Chrome sessions sequentially. Each opens the deployed login page and checks the readiness endpoint. The clock starts before browser launch and stops when readiness is confirmed. The first unavailable check blocks the round. Only complete rounds have a median. This is a browser readiness measurement, including network and possible wake-up delays. It creates no customer and makes no Codex calls. Saved rounds are available under Benchmark.
 
 ### Live regression suite
 
@@ -78,11 +89,16 @@ Each row shows retained runs, passes and the latest outcome with a link to its e
 
 To compare with an existing bank suite, place an authorized JSON export in the ignored file `artifacts/imports/bank-inventory.json`. Use a top-level `date` (YYYY-MM-DD) and a nonempty `tests` array. Each entry needs a unique string `id` and one reviewed `workflow` value of `bank` (connection), `session`, `transfer`, `regression`, `liveExplore`, `visual` or `unmapped`. The maximum file size is 2 MB. Omit credentials and customer data. A missing or invalid inventory leaves overlap unknown. Mappings describe workflow overlap only. They cannot establish identical assertions or show which defects another suite missed.
 
+For inventory changes, supply an older export at `artifacts/imports/bank-inventory.previous.json` in the same format. The dashboard compares IDs and counts additions, removals, changed workflow mappings and newly unmapped tests. A previous inventory must predate the current one.
+
 ### How the Command Center works
 
 ```mermaid
 flowchart TD
     CC["Command Center"] --> Check["Connection only"]
+    CC --> Bench["Benchmark - three fresh sessions"]
+    Bench --> Browser
+    Evidence --> Analytics["Live analytics"]
     CC --> Suite["Test suites - Live regression"]
     Suite --> Browser
     CC --> Explore["Explore - Codex selects draft trials"]
@@ -185,7 +201,7 @@ The reporting layer distinguishes suspected product issues, confirmed simulation
 
 For the separate mixed archive, open `reports/history.html` directly. This dashboard lists retained reports and consolidated statistics from `reports/statistics.json`. The latest full report appears first.
 
-After a standard suite or mission finishes, the shared reporter keeps the five most recent eligible successful runs and 30 days of failed evidence. Findings, verification and investigation reports, referenced evidence, incomplete runs and unrecognized folders are protected. The policy applies to the default `reports/` directory only. Separate screenshots under `artifacts/` are outside its scope.
+After a standard suite or mission finishes, the shared reporter keeps the five most recent eligible successful runs, the latest successful non-replay per deployed workflow and 30 days of failed evidence. Findings, verification and investigation reports, referenced evidence, incomplete runs and unrecognized folders are protected. The policy applies to the default `reports/` directory only. Separate screenshots under `artifacts/` are outside its scope.
 
 **Clear old reports** in the Command Center applies the same policy immediately. Expired evidence is permanently deleted after the statistics file is saved. The analytics charts use retained reports.
 
