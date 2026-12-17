@@ -21,94 +21,147 @@
             /></svg
           >Vibium Sandbox</strong
         ><a aria-current="page" href="/">Command center</a
-        ><a href="/reports/history.html">Run history</a
-        ><a href="/reports/analytics.html">Analytics</a
         ><small id="connection">Connecting</small>
       </nav>
     </header>
     <main>
       <h1>Command center</h1>
       <p>
-        Run browser tests against the local practice pages and inspect the
-        results.
+        Run browser checks against the deployed Sandbox Bank. Render can take up
+        to five minutes to wake up.
       </p>
-      <div class="reviewLinks">
-        <a href="#defects" id="defectLink">Defects</a
-        ><a href="#coverage" id="coverageLink">Coverage &amp; plans</a>
-      </div>
-      <div id="modes" role="group" aria-label="Choose a task">
-        <button data-mode="suite" aria-pressed="true">Test suites</button>
-        <button data-mode="exploration">Explore</button>
-        <button data-mode="verify">Verify</button>
-        <button data-mode="investigate">Investigate</button>
-        <button data-mode="benchmark">Benchmark</button>
+      <div id="modes" role="group" aria-label="Test modes">
+        <button id="single" aria-pressed="true">Live bank</button>
+        <button id="suite" aria-pressed="false">Test suites</button>
+        <button id="explore" aria-pressed="false">Explore</button>
+        <button id="visual" aria-pressed="false">Visual testing</button>
+        <button id="investigate" aria-pressed="false">Investigate</button>
+        <button id="liveVerify" aria-pressed="false">Verify</button>
       </div>
       <div id="alert" role="alert"></div>
       <div class="grid">
         <section>
-          <h2 id="panelTitle">Test suites</h2>
-          <form id="suites"></form>
-          <div id="exploration" class="mission" hidden>
+          <h2 id="panelTitle">Live bank</h2>
+
+          <div id="visualInfo" class="mission" hidden>
+            <b>Login and signup</b>
             <p>
-              Describe a check for transfers, payments or currency. Use
-              synthetic data only.
+              Check the deployed forms at 1280 by 900 and 390 by 844. Inspect
+              visibility, overlap and horizontal overflow.
             </p>
-            <label for="missionText">Mission</label>
-            <textarea
-              id="missionText"
-              maxlength="400"
-              rows="4"
-              placeholder="Explore transfers after reload"
-            ></textarea>
             <small
-              >Start with Explore, Check or Test. Each workflow includes one
-              clean case and one planted fault.</small
-            >
-            <div id="examples">
-              <button>Explore transfers after reload</button
-              ><button>Check scheduled payment dates</button
-              ><button>Test German currency formatting</button
-              ><button>Explore transfers, payments and currency</button>
-            </div>
-          </div>
-          <div id="benchmark" class="mission" hidden>
-            <p>
-              Run six cases across transfers, scheduled payments and currency
-              formatting. Each workflow has one planted defect and one clean
-              control.
-            </p>
-            <label for="round">Saved results · offline</label>
-            <select id="round"></select>
-            <div id="scores"></div>
-            <small
-              >Only initial decisions count. Replays test whether each detection
-              repeats. Combined results use the same simulator build.</small
+              >Read-only. Screenshots remain candidates until manually approved.
+              Pixel changes require review.</small
             >
           </div>
-          <div id="verify" class="mission" hidden>
-            <p>
-              Choose a saved mission finding. Vibium repeats the original steps
-              twice using fresh local data.
-            </p>
-            <label for="bug">Finding and original run</label
-            ><select id="bug"></select>
-            <p id="symptom"></p>
-            <a id="originalBug">Open original report ↗</a>
+          <div id="investigateInfo" class="mission" hidden>
+            <label for="saved">Saved live run</label
+            ><select id="saved"></select>
+            <small>Reads saved observations only. No new browser run.</small>
+            <div id="diagnosis"></div>
           </div>
-          <div id="investigate" class="mission" hidden>
-            <p>
-              Review a completed run or an imported Playwright JSON report. No
-              tests will run.
-            </p>
-            <label for="source">Evidence source</label>
-            <select id="source">
-              <option value="run">Saved run</option>
-              <option value="file">Local JSON import</option>
+          <div id="liveVerifyInfo" class="mission" hidden>
+            <label for="finding">Live finding</label
+            ><select id="finding"></select>
+            <p id="replayInfo"></p>
+            <small
+              >Only visual checks and regression findings can be replayed.
+              Regression creates one disposable customer and payee.</small
+            >
+          </div>
+          <div id="exploreInfo" class="mission" hidden>
+            <label for="exploreGoal">Live transfer goal</label>
+            <select id="exploreGoal">
+              <option value="limits">Explore transfer amount limits</option>
+              <option value="drafts">
+                Explore draft precision and interruption
+              </option>
             </select>
-            <label for="run" id="runLabel">Run</label
-            ><select id="run"></select>
-            <small id="detail"></small
-            ><a id="originalRun">Open source report ↗</a>
+            <b>agents-playground-app.onrender.com</b>
+            <ol>
+              <li>Create a disposable customer and open a second tab.</li>
+              <li>
+                Codex chooses three transfer attempts using prior observations.
+                Vibium stops before confirmation.
+              </li>
+              <li>Check balances in both tabs, reload and sign out.</li>
+            </ol>
+            <small
+              >Uses your signed-in Codex CLI allowance. One customer remains. No
+              payment or transfer is confirmed.</small
+            >
+          </div>
+          <div id="suiteInfo" class="mission" hidden>
+            <b>Live bank regression</b>
+            <p>agents-playground-app.onrender.com</p>
+            <ol>
+              <li>Register and sign in with a disposable customer.</li>
+              <li>
+                Check USD totals, transfer choices, missing amounts,
+                insufficient funds and Back.
+              </li>
+              <li>
+                Add a synthetic payee and check the scheduled date minimum.
+              </li>
+              <li>Reload balances, sign out and check network status codes.</li>
+            </ol>
+            <small
+              >Each run leaves one sandbox customer and payee. No transfer or
+              payment is confirmed.</small
+            >
+          </div>
+          <div id="bank" class="mission">
+            <label for="bankTask">Deployed Sandbox Bank</label>
+            <select id="bankTask">
+              <option value="bank">Connection only · read-only</option>
+              <option value="session">
+                Customer session · creates one account
+              </option>
+              <option value="transfer">
+                Own transfer &middot; new customer and $1
+              </option>
+            </select>
+            <b>agents-playground-app.onrender.com</b>
+            <div id="connectionInfo">
+              <ol>
+                <li>
+                  Open the login page in a fresh Chrome session and verify the
+                  signed-out controls.
+                </li>
+                <li>Confirm the bank service reports ready.</li>
+              </ol>
+              <small
+                >Requires internet access. No credentials, registration,
+                transactions or Codex calls. Evidence stays local.</small
+              >
+            </div>
+            <div id="transferInfo" hidden>
+              <ol>
+                <li>Create one disposable customer and verify sign-in.</li>
+                <li>Move $1 from Checking to Savings once.</li>
+                <li>
+                  Check the receipt, balances and history after reload, then
+                  sign out.
+                </li>
+              </ol>
+              <small
+                >The account and transaction stay on the deployed sandbox.
+                Review the report before starting another run.</small
+              >
+            </div>
+            <div id="sessionInfo" hidden>
+              <ol>
+                <li>Register one synthetic customer and reload the profile.</li>
+                <li>Sign out and check that the profile requires login.</li>
+                <li>
+                  Sign back in, confirm the same identity and sign out again.
+                </li>
+              </ol>
+              <small
+                >Each run leaves a new test account in the sandbox. Credentials
+                are generated in memory. No transfers or Codex calls.</small
+              >
+            </div>
           </div>
         </section>
         <div>
@@ -123,7 +176,7 @@
               <span id="count"></span><time id="time">00:00</time>
             </div>
             <progress id="progress" value="0" max="4"></progress>
-            <button id="action" disabled>Run tests</button
+            <button id="action" disabled>Check bank connection</button
             ><a id="report" hidden>Open full report ↗</a>
           </section>
           <section id="activity">
@@ -135,59 +188,27 @@
           </section>
         </div>
       </div>
-      <section class="review" id="defects">
-        <div class="row">
-          <h2>Defect lifecycle</h2>
-          <a href="#modes">Back to tests ↑</a>
-        </div>
-        <p>
-          Open a finding to trace its evidence. Replays within one run count
-          once.
-        </p>
-        <div class="filters">
-          <label
-            >Source
-            <select id="defectSource">
-              <option value="local">Unseeded</option>
-              <option value="planted">Planted</option>
-              <option value="all">All</option>
-            </select></label
-          >
-          <label
-            >Status
-            <select id="defectStatus">
-              <option value="">All statuses</option>
-              <option>New</option>
-              <option>Recurring</option>
-              <option>Fixed</option>
-              <option>Reopened</option>
-            </select></label
-          >
-        </div>
-        <small id="defectCount"></small>
-        <div id="defectRows"></div>
+      <section class="review" id="lifecycle">
+        <h2>Defect lifecycle</h2>
+        <div id="liveBugs"></div>
       </section>
-      <section class="review" id="coverage">
-        <div class="row">
-          <h2>Coverage &amp; mission plans</h2>
-          <a href="#modes">Back to tests ↑</a>
-        </div>
-        <p id="contractState"></p>
+      <section id="coverage">
+        <h2>Live coverage</h2>
+        <p id="inventory"></p>
+        <div id="workflowRows"></div>
         <small
-          >Local simulation evidence only. A draft opens in Explore for review.
-          Starting it uses Codex.</small
+          >Counts use retained live reports only. An inventory match describes
+          the same workflow. It does not prove a bank test ran or passed.</small
         >
-        <div id="plans"></div>
       </section>
       <section id="recent">
         <div class="row">
-          <h2>Recent runs</h2>
-          <a href="/reports/history.html">View all runs →</a>
+          <h2>Live run history</h2>
         </div>
         <div id="history"></div>
         <div class="row storage">
           <div>
-            <h3>Report storage</h3>
+            <h3>Report storage (all runs)</h3>
             <small id="storage"></small>
             <p>
               Automatic cleanup keeps the latest five successful runs, failures

@@ -11,7 +11,7 @@ test("command center limits access, serializes runs and stops only the selected 
   const tmp = mkdtempSync(resolve("reports", "center-test-"));
   process.chdir(tmp);
   mkdirSync("scripts");
-  writeFileSync("scripts/benchmark.mjs", "setTimeout(()=>{},10000)");
+  writeFileSync("scripts/bank-connect.mjs", "setTimeout(()=>{},10000)");
   const s = center();
   t.after(() => {
     s.shutdown();
@@ -37,15 +37,21 @@ test("command center limits access, serializes runs and stops only the selected 
         body: JSON.stringify(body),
       })
     ).status;
-  assert.deepEqual((await state()).benchmarks, []);
-  assert.deepEqual((await state()).choices, {
-    runs: [],
-    bugs: [],
-    imports: [],
-  });
+  assert.equal((await state()).coverage.bank.status, "Missing");
+  assert.ok(
+    (await state()).coverage.rows.every(
+      (r) => r.runs === 0 && r.mapped === null,
+    ),
+  );
   assert.equal(await mission({}, "https://example.invalid"), 403);
   for (const input of [
+    { mode: "liveVerify", run: "missing", bug: "BUG-0123456789" },
+    { mode: "visual", url: "https://example.invalid" },
     { mode: "benchmark" },
+    { mode: "bank", url: "https://example.invalid" },
+    { mode: "bank", script: "suite" },
+    { mode: "session", email: "someone@example.test" },
+    { mode: "session", url: "https://example.invalid" },
     { mode: "exploration", text: "Explore transfers after reload" },
     { mode: "investigate", file: "../outside.json" },
     { mode: "verify", bug: "BUG-1", run: "missing" },
@@ -54,12 +60,10 @@ test("command center limits access, serializes runs and stops only the selected 
   ])
     assert.equal(await mission(input), 400);
   assert.equal((await state()).busy, false);
-  assert.deepEqual(
-    (await state()).suites.map((row) => row[0]),
-    ["clean", "regression", "explore", "edges", "visual", "demo"],
-  );
   for (const path of [
     "/package.json",
+    "/reports/history.html",
+    "/reports/analytics.html",
     "/reports/test/score.json",
     "/start/clean",
   ])
@@ -68,10 +72,11 @@ test("command center limits access, serializes runs and stops only the selected 
   assert.equal(await post("/cleanup", "https://example.invalid"), 403);
   assert.equal(await post("/cleanup"), 200);
   assert.equal(await post("/start/agent"), 404);
-  assert.equal(await post("/start/clean"), 202);
+  assert.equal(await post("/start/clean"), 404);
+  assert.equal(await mission({ mode: "bank" }), 202);
   assert.equal(await post("/cleanup"), 409);
   assert.equal(await mission({}), 409);
-  assert.equal(await post("/start/demo"), 409);
+  assert.equal(await post("/start/demo"), 404);
   assert.equal(await post("/stop/wrong"), 404);
   assert.equal(await post("/stop/" + (await state()).job.key), 202);
   for (let i = 0; i < 50 && (await state()).busy; i++) await wait(50);

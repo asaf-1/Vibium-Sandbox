@@ -33,6 +33,46 @@ export function catalog(history) {
 // The browser selects a supported operation. Script names and flags are fixed here.
 export function command(input, choices) {
   const { mode, text, run, bug, file } = input;
+  if (mode === "visual") {
+    if (Object.keys(input).length !== 1)
+      throw Error("Visual settings are fixed.");
+    return [mode, "Sandbox Bank visual checks", "", 4, "bank-visual"];
+  }
+  if (mode === "liveExplore") {
+    if (
+      Object.keys(input).length !== 2 ||
+      !["limits", "drafts"].includes(input.goal)
+    )
+      throw Error("Choose a supported live goal.");
+    return [
+      mode,
+      "Sandbox Bank exploration",
+      "",
+      9,
+      "bank-explore",
+      input.goal,
+    ];
+  }
+  if (mode === "regression") {
+    if (Object.keys(input).length !== 1)
+      throw Error("Live regression settings are fixed.");
+    return [mode, "Sandbox Bank regression", "", 13, "bank-regression"];
+  }
+  if (mode === "transfer") {
+    if (Object.keys(input).length !== 1)
+      throw Error("Transfer settings are fixed.");
+    return [mode, "Sandbox Bank own-account transfer", "", 9, "bank-transfer"];
+  }
+  if (mode === "session") {
+    if (Object.keys(input).length !== 1)
+      throw Error("Session checks use generated credentials only.");
+    return [mode, "Sandbox Bank customer session", "", 5, "bank-session"];
+  }
+  if (mode === "bank") {
+    if (Object.keys(input).length !== 1)
+      throw Error("The bank check accepts no options.");
+    return [mode, "Sandbox Bank connection", "", 2, "bank-connect"];
+  }
   if (mode === "benchmark") {
     planningContext(explorationScope(objective));
     return [

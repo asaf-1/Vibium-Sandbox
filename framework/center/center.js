@@ -5,353 +5,245 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-let data,
-  selected = "clean",
-  key,
-  preview = true,
-  sending = false;
 const link = (id) => "/reports/" + id + "/index.html";
-const demos = ["demo", "regression"];
-let mode = "suite",
-  notice = "";
-const labels = {
-  benchmark: "Benchmark",
-  suite: "Test suites",
-  exploration: "Explore a workflow",
-  verify: "Verify a defect",
-  investigate: "Investigate a run",
+const tasks = {
+  visual: [
+    "Visual testing",
+    4,
+    "Check live layouts",
+    "Capture four signed-out views. No account is created.",
+  ],
+  investigate: [
+    "Investigate",
+    0,
+    "Open saved report",
+    "Review saved live evidence.",
+  ],
+  liveVerify: [
+    "Verify",
+    0,
+    "Replay finding",
+    "Choose a supported live finding.",
+  ],
+  liveExplore: [
+    "Explore live transfers",
+    9,
+    "Start live exploration",
+    "Three Codex decisions. Creates one customer without confirming a transfer.",
+  ],
+  regression: [
+    "Live bank regression",
+    13,
+    "Run live regression",
+    "Creates a customer and payee. Checks real browser responses without saving private data.",
+  ],
+  bank: [
+    "Sandbox Bank connection",
+    2,
+    "Check bank connection",
+    "Read-only. No account or transfer will be created.",
+  ],
+  session: [
+    "Customer session",
+    5,
+    "Create customer and test session",
+    "Creates one disposable customer. The account remains after logout.",
+  ],
+  transfer: [
+    "Own-account transfer",
+    9,
+    "Create customer and transfer $1",
+    "Creates one disposable customer and moves $1 in sandbox funds. No automatic retry.",
+  ],
 };
-const hints = {
-  benchmark:
-    "Starting a new round uses your signed-in Codex allowance and private QA kit. Reviewing saved results is free.",
-  exploration:
-    "Uses your signed-in Codex allowance and the private QA kit. The browser stays on local simulations.",
-  verify: "No model calls. A planted example cannot establish a verified fix.",
-  investigate:
-    "Offline review of saved evidence. The report suggests what to check next.",
-};
-function options(el, rows, empty, initial) {
+let data,
+  key,
+  mode = "bank",
+  sending = false,
+  notice = "",
+  preview = true;
+const extra = ["visual", "investigate", "liveVerify"];
+for (const id of extra) $(id).onclick = () => choose(id);
+$("finding").onchange = $("saved").onchange = () => render();
+function options(id, rows, empty) {
+  const el = $(id),
+    old = el.value;
   const signature = JSON.stringify(rows);
-  if (el.dataset.signature !== signature) {
-    const previous = el.value;
-    el.dataset.signature = signature;
-    el.replaceChildren(
-      ...(rows.length ? rows : [["", empty]]).map(
-        ([value, label]) => new Option(label, value),
-      ),
-    );
-    if (rows.some(([v]) => v === previous)) el.value = previous;
-  }
-  if (initial) el.value = initial;
-}
-function configure(choice) {
-  const { choices, busy } = data;
-  for (const btn of $("modes").children) {
-    btn.disabled = busy || sending;
-    btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
-  }
-  $("panelTitle").textContent = labels[mode];
-  $("suites").hidden = mode !== "suite";
-  for (const el of document.querySelectorAll(".mission")) {
-    el.hidden = el.id !== mode;
-    for (const c of el.querySelectorAll("textarea,select,button"))
-      c.disabled = busy || sending;
-  }
-  if (mode === "benchmark") {
-    const rounds = data.benchmarks || [];
-    const fresh =
-      data.job?.id === "benchmark" &&
-      !busy &&
-      data.job?.result &&
-      data.job.state !== "Stopped" &&
-      !preview;
-    const match = fresh && rounds.find((r) => r.id === data.job.run);
-    options(
-      $("round"),
-      rounds.map(({ id, date, result }) => [
-        id,
-        date
-          ? new Date(date).toLocaleString() +
-            " · " +
-            result.total.detected +
-            "/3 detected"
-          : "Combined · " +
-            result.runs.length +
-            " rounds · " +
-            result.fixtureBuild.slice(0, 8),
-      ]),
-      "No completed rounds yet",
-      match?.id,
-    );
-    $("round").disabled = busy || sending || !rounds.length;
-    const item = rounds.find((r) => r.id === $("round").value);
-    const box = $("scores");
-    const signature = JSON.stringify(item || null);
-    if (box.dataset.signature !== signature) {
-      box.dataset.signature = signature;
-      box.innerHTML = item
-        ? scoreboard(item.result)
-        : "<p>Start a benchmark to save your first scorecard.</p>";
-    }
-    return true;
-  }
-  if (mode === "verify") {
-    options(
-      $("bug"),
-      choices.bugs.map((b) => [
-        b.run + "/" + b.id,
-        b.id + " · " + new Date(b.date).toLocaleString() + " · " + b.title,
-      ]),
-      "No mission findings yet",
-      choice?.bug ? choice.run + "/" + choice.bug : null,
-    );
-    const item = choices.bugs.find(
-      (b) => b.run + "/" + b.id === $("bug").value,
-    );
-    $("symptom").textContent =
-      item?.title || "Run an Explore mission first to record a finding.";
-    $("originalBug").hidden = !item;
-    if (item) $("originalBug").href = link(item.run);
-    return !!item;
-  }
-  if (mode === "investigate") {
-    if (choice) $("source").value = choice.file ? "file" : "run";
-    const local = $("source").value === "run";
-    $("runLabel").textContent = local ? "Saved run" : "JSON file";
-    options(
-      $("run"),
-      local
-        ? choices.runs.map((r) => [
-            r.id,
-            r.status +
-              " · " +
-              r.title +
-              " · " +
-              new Date(r.date).toLocaleString(),
-          ])
-        : choices.imports.map((f) => [f, f]),
-      "No reports available",
-      choice?.file || choice?.run,
-    );
-    $("detail").textContent = local
-      ? $("run").value || "Run a suite first."
-      : "Place sanitized JSON exports in artifacts/imports. No attachment files are opened.";
-    $("originalRun").hidden = !local || !$("run").value;
-    if (local) $("originalRun").href = link($("run").value);
-    return !!$("run").value;
-  }
-  return mode === "suite" || !!$("missionText").value.trim();
-}
-function scoreboard(result) {
-  const { total: t, tokens, workflows, runs } = result;
-  const number = (n) => (n == null ? "Unavailable" : n.toLocaleString());
-  const stats = [
-    ["Detected", t.detected + " / " + t.trials / 2],
-    ["Missed", t.missed],
-    ["False alarms", t.falseAlarms],
-    ["Reproduced", t.detected ? t.reproduced + " / " + t.detected : "—"],
-  ];
-  const names = {
-    transfer: "Transfers",
-    payment: "Payments",
-    currency: "Currency",
-  };
-  return (
-    '<div class="metrics">' +
-    stats
-      .map(
-        ([label, val]) =>
-          "<div><small>" + label + "</small><b>" + esc(val) + "</b></div>",
-      )
-      .join("") +
-    "</div>" +
-    "<table><thead><tr><th>Workflow</th><th>Found</th><th>Clean</th><th>Repeated</th></tr></thead><tbody>" +
-    Object.entries(workflows)
-      .map(
-        ([key, w]) =>
-          "<tr><th>" +
-          names[key] +
-          "</th><td>" +
-          w.detected +
-          "/" +
-          runs.length +
-          "</td><td>" +
-          w.clean +
-          "/" +
-          runs.length +
-          "</td><td>" +
-          (w.detected ? w.reproduced + "/" + w.detected : "—") +
-          "</td></tr>",
-      )
-      .join("") +
-    "</tbody></table><p>" +
-    t.trials +
-    " cases · " +
-    t.inconclusive +
-    " inconclusive · " +
-    (result.milliseconds / 1000).toFixed(1) +
-    " seconds</p>" +
-    "<small>" +
-    esc(number(result.decisions)) +
-    " Codex decisions · " +
-    result.actions +
-    " browser actions</small><small>Tokens · " +
-    number(tokens.input) +
-    " input · " +
-    number(tokens.cached) +
-    " cached · " +
-    number(tokens.output) +
-    " output</small>" +
-    '<div class="evidenceLinks">' +
-    runs
-      .map(
-        (r, i) =>
-          '<a href="' + link(r.id) + '">Round ' + (i + 1) + " evidence ↗</a>",
-      )
-      .join("") +
-    "</div>"
+  if (el.dataset.rows === signature) return;
+  el.dataset.rows = signature;
+  el.replaceChildren(
+    ...(rows.length ? rows : [["", empty]]).map(
+      ([value, label]) => new Option(label, value),
+    ),
   );
+  if (rows.some(([v]) => v === old)) el.value = old;
 }
-function request() {
-  if (mode === "benchmark") return { mode };
-  if (mode === "exploration")
-    return { mode, text: $("missionText").value.trim() };
-  if (mode === "verify") {
-    const [run, bug] = $("bug").value.split("/");
-    return { mode, run, bug };
-  }
-  return { mode, [$("source").value]: $("run").value };
+function review() {
+  const { history, lifecycle } = data;
+  options(
+    "saved",
+    history.map((r) => [
+      r.id,
+      r.status + " / " + r.title + " / " + new Date(r.date).toLocaleString(),
+    ]),
+    "No live runs",
+  );
+  const saved = history.find((r) => r.id === $("saved").value);
+  $("diagnosis").innerHTML = !saved
+    ? ""
+    : "<h3>" +
+      esc(saved.status) +
+      "</h3>" +
+      (saved.observations
+        .map(
+          (c) =>
+            "<p><b>" +
+            esc(c.name) +
+            "</b></p><p>Expected " +
+            esc(c.expected) +
+            "</p><p>" +
+            esc(c.actual) +
+            "</p>",
+        )
+        .join("") || "<p>No issues recorded in the saved checks.</p>") +
+      (saved.issues
+        ? "<small>Incomplete evidence. Review the last successful check before repeating any write.</small>"
+        : "") +
+      '<p><a href="' +
+      link(saved.id) +
+      '">Open original report</a></p>';
+  options(
+    "finding",
+    lifecycle
+      .filter((b) => b.replay)
+      .map((b) => [b.id, b.id + " / " + b.title]),
+    "No eligible live findings",
+  );
+  const selected = lifecycle.find((b) => b.id === $("finding").value);
+  $("replayInfo").textContent = selected
+    ? selected.candidate
+    : "No eligible finding to replay. Blocked checks are not bank defects.";
+  const html =
+    lifecycle
+      .map(
+        (b) =>
+          "<article><div><b>" +
+          esc(b.status) +
+          " / " +
+          esc(b.title) +
+          "</b><p>" +
+          esc(b.impact) +
+          "</p><p>" +
+          esc(b.candidate) +
+          '</p><a href="' +
+          link(b.run) +
+          '">Finding evidence</a>' +
+          (b.lastReplay
+            ? ' | <a href="' + link(b.lastReplay) + '">Replay evidence</a>'
+            : "") +
+          "</div></article>",
+      )
+      .join("") || "<p>No suspected defects in retained live reports.</p>";
+  if ($("liveBugs").innerHTML !== html) $("liveBugs").innerHTML = html;
+  return selected;
 }
-function change() {
+$("single").onclick = () => choose("bank");
+$("explore").onclick = () => choose("liveExplore");
+$("suite").onclick = () => choose("regression");
+$("exploreGoal").onchange = () => choose("liveExplore");
+$("bankTask").onchange = () => choose($("bankTask").value);
+function choose(next) {
+  if (sending || data?.busy || !data) return;
+  mode = next;
   preview = true;
   notice = "";
-  if (data) render();
+  render();
 }
-$("modes").onclick = (e) => {
-  if (e.target.dataset.mode) {
-    mode = e.target.dataset.mode;
-    change();
-  }
-};
-$("examples").onclick = (e) => {
-  if (e.target.tagName === "BUTTON") {
-    $("missionText").value = e.target.textContent;
-    change();
-  }
-};
-for (const id of ["source", "run", "bug", "round"]) $(id).onchange = change;
-$("missionText").oninput = change;
 function render() {
-  renderReview();
-  const { job, suites, busy, history } = data;
-  if (!job && key) {
-    key = null;
-    preview = true;
-  }
-  const fresh = job && job.key !== key;
-  if (fresh) {
+  const { job, busy, history } = data;
+  if (job && job.key !== key) {
     key = job.key;
-    mode = job.selection ? job.id : "suite";
-    if (mode === "suite") selected = job.id;
-    preview = false;
+    if (busy || !preview) {
+      mode = job.id;
+      if (job.selection?.goal) $("exploreGoal").value = job.selection.goal;
+      preview = false;
+    }
   }
   const current = preview ? null : job;
-  const ready = configure(fresh ? job.selection : null);
+  const [title, total, action, hint] = tasks[mode];
+  const selected = review();
+  const special = extra.includes(mode);
+  for (const id of extra) {
+    $(id).disabled = busy || sending;
+    $(id).setAttribute("aria-pressed", String(mode === id));
+    $(id + "Info").hidden = mode !== id;
+  }
+  $("saved").disabled = busy || sending || !history.length;
+  $("finding").disabled = busy || sending || !selected;
+  const suite = mode === "regression";
+  const exploring = mode === "liveExplore";
+  $("explore").disabled = $("exploreGoal").disabled = busy || sending;
+  $("explore").setAttribute("aria-pressed", String(exploring));
+  $("exploreInfo").hidden = !exploring;
+  $("single").disabled = $("suite").disabled = busy || sending;
+  $("single").setAttribute(
+    "aria-pressed",
+    String(!suite && !exploring && !special),
+  );
+  $("suite").setAttribute("aria-pressed", String(suite));
+  $("bank").hidden = suite || exploring || special;
+  $("suiteInfo").hidden = !suite;
+  $("panelTitle").textContent = exploring
+    ? "Explore"
+    : suite
+      ? "Test suites"
+      : "Live bank";
+  if (special) $("panelTitle").textContent = title;
+  else if (!suite && !exploring) $("bankTask").value = mode;
+  $("bankTask").disabled = busy || sending;
+  $("connectionInfo").hidden = mode !== "bank";
+  $("sessionInfo").hidden = mode !== "session";
+  $("transferInfo").hidden = mode !== "transfer";
   $("alert").textContent = notice;
-  const [id, name, , total] =
-    mode === "suite"
-      ? suites.find((s) => s[0] === selected)
-      : [
-          mode,
-          current?.name || labels[mode],
-          null,
-          current?.total ||
-            (mode === "benchmark" ? 6 : mode === "verify" ? 2 : 1),
-        ];
-  if (!$("suites").childElementCount) {
-    $("suites").innerHTML = suites
-      .map(
-        ([id, name, description, n]) =>
-          '<label><input type="radio" name="suite" value="' +
-          id +
-          '"><span><b>' +
-          name +
-          "</b><small>" +
-          description +
-          "</small></span><em>" +
-          n +
-          " cases</em></label>",
-      )
-      .join("");
-  }
-  for (const input of $("suites").elements) {
-    input.checked = input.value === selected;
-    input.disabled = busy || sending;
-  }
-  $("title").textContent = name;
+  $("title").textContent = title;
   $("state").textContent = current?.state || "Ready";
   $("hint").textContent =
     current?.error ||
-    current?.result?.review ||
-    current?.result?.verdict ||
-    (current?.state !== "Stopped" && hints[mode]) ||
-    (current?.state === "Stopped"
-      ? "The run was interrupted. Only completed runs have full reports."
-      : id === "edges"
-        ? "No Codex calls. Unexpected inputs are replayed on fresh pages. A failed run can indicate a suspected issue for review."
-        : demos.includes(id)
-          ? "Includes planted defects. A failed exit is expected when they are detected."
-          : id === "explore"
-            ? "Uses Codex CLI and may take several minutes. Replays appear in the full report."
-            : id === "visual"
-              ? "Checks desktop and mobile layouts. Review candidate references separately."
-              : "Checks healthy scenarios in headless Chrome using Vibium.");
+    (busy && current?.warming
+      ? "Waiting for the bank login page. Render may take up to five minutes."
+      : current?.state === "Stopped"
+        ? "Interrupted. Review any saved evidence before starting again."
+        : current?.result
+          ? current.result.issues || current.result.findings
+            ? "Review the report before another run."
+            : "Checks complete. Open the report for evidence."
+          : hint);
   const checks = current?.checks || [];
   $("count").textContent =
-    mode === "investigate"
-      ? current?.result
-        ? current.result.total + " checks reviewed"
-        : "Evidence review"
-      : mode === "exploration" && !current
-        ? "Two cases per workflow"
-        : checks.length + " checks recorded · " + total + " planned cases";
+    checks.length + " checks recorded / " + total + " planned";
   $("progress").max = total;
-  $("progress").value = current?.result
-    ? total
-    : Math.min(total, checks.length);
+  $("progress").value = checks.length;
   const elapsed = current
     ? Math.floor(((current.finished || Date.now()) - current.started) / 1000)
     : 0;
   $("time").textContent = [Math.floor(elapsed / 60), elapsed % 60]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
-  $("action").disabled =
-    (!busy && !ready) || sending || current?.state === "Stopping";
-  $("action").textContent = busy
-    ? "■   Stop run"
-    : mode !== "suite"
-      ? {
-          benchmark: "▶   Run new benchmark",
-          exploration: "▶   Start exploration",
-          verify: "▶   Verify defect",
-          investigate: "▶   Investigate run",
-        }[mode]
-      : current
-        ? "▶   Run again"
-        : "▶   Run tests";
+  $("action").disabled = sending || current?.state === "Stopping";
+  if (!busy && mode === "liveVerify" && !selected) $("action").disabled = true;
+  $("monitor").hidden = $("activity").hidden = mode === "investigate";
+  $("count").hidden =
+    $("progress").hidden =
+    $("time").hidden =
+      mode === "liveVerify";
+  $("action").textContent = busy ? "Stop run" : action;
   $("action").classList.toggle("stop", busy);
   $("report").hidden = !current?.result;
   if (current?.result) $("report").href = link(current.result.id);
   else $("report").removeAttribute("href");
-  $("summary").textContent =
-    mode !== "suite" && mode !== "exploration"
-      ? ""
-      : current?.result
-        ? current.result.findings +
-          " findings · " +
-          current.result.issues +
-          " review items"
-        : "";
+  $("summary").textContent = current?.result
+    ? current.result.findings + " findings"
+    : "";
   const kinds = {
     clean: "Passed",
     confirmed: "Planted",
@@ -381,6 +273,42 @@ function render() {
             : "Results will appear here as checks finish.") +
       "</p>";
   if ($("checks").innerHTML !== feed) $("checks").innerHTML = feed;
+  const { bank, rows } = data.coverage;
+  $("inventory").textContent =
+    bank.status === "Loaded"
+      ? bank.total +
+        " bank tests listed on " +
+        bank.date +
+        " / " +
+        bank.counts.unmapped +
+        " unmapped."
+      : (bank.status === "Missing"
+          ? "No bank test inventory supplied."
+          : "Invalid bank test inventory.") + " Overlap is unknown.";
+  const cards = rows
+    .map((r) => {
+      const title = r.latest
+        ? '<a href="' + link(r.latest) + '">' + esc(r.title) + "</a>"
+        : esc(r.title);
+      return (
+        "<article><b>" +
+        title +
+        "</b><small>" +
+        esc(r.method) +
+        "</small><p>" +
+        r.passed +
+        " of " +
+        r.runs +
+        " runs passed</p><small>Latest outcome: " +
+        esc(r.status) +
+        "</small><small>Bank tests mapped: " +
+        (r.mapped ?? "Unknown") +
+        "</small></article>"
+      );
+    })
+    .join("");
+  if ($("workflowRows").innerHTML !== cards)
+    $("workflowRows").innerHTML = cards;
   const content =
     history
       .map(
@@ -404,10 +332,6 @@ function render() {
       .join("") || "<p>No completed runs yet.</p>";
   if ($("history").innerHTML !== content) $("history").innerHTML = content;
 }
-$("suites").onchange = (e) => {
-  selected = e.target.value;
-  change();
-};
 async function refresh() {
   try {
     const response = await fetch("/state");
@@ -435,15 +359,26 @@ $("action").onclick = async () => {
   sending = true;
   $("action").disabled = true;
   try {
-    const mission = !data.busy && mode !== "suite";
-    const r = await fetch(
-      data.busy ? "/stop/" + key : mission ? "/mission" : "/start/" + selected,
-      {
-        body: mission ? JSON.stringify(request()) : undefined,
-        method: "POST",
-        headers: { "X-Vibium": "center" },
-      },
-    );
+    const mission = !data.busy;
+    const r = await fetch(data.busy ? "/stop/" + key : "/mission", {
+      body: mission
+        ? JSON.stringify(
+            mode === "liveVerify"
+              ? {
+                  mode,
+                  bug: $("finding").value,
+                  run: data.lifecycle.find((b) => b.id === $("finding").value)
+                    ?.run,
+                }
+              : mode === "liveExplore"
+                ? { mode, goal: $("exploreGoal").value }
+                : { mode },
+          )
+        : undefined,
+      method: "POST",
+      headers: { "X-Vibium": "center" },
+    });
+    if (r.ok) preview = false;
     if (!r.ok) {
       notice =
         r.status === 400
@@ -494,81 +429,3 @@ async function poll() {
   setTimeout(poll, data?.busy ? 350 : 1500);
 }
 poll();
-
-let lastReview = "";
-function renderReview() {
-  if (!data) return;
-  const { defects, coverage, busy } = data;
-  const source = $("defectSource").value,
-    status = $("defectStatus").value;
-  const signature = JSON.stringify([
-    defects,
-    coverage,
-    source,
-    status,
-    busy,
-    sending,
-  ]);
-  if (signature === lastReview) return;
-  lastReview = signature;
-  const visible = defects.filter(
-    (d) =>
-      (source === "all" || d.planted === (source === "planted")) &&
-      (!status || d.state === status),
-  );
-  $("defectCount").textContent =
-    visible.length +
-    " findings · " +
-    ["New", "Recurring", "Fixed", "Reopened"]
-      .map(
-        (s) =>
-          visible.filter((d) => d.state === s).length + " " + s.toLowerCase(),
-      )
-      .join(" · ");
-  $("defectRows").innerHTML =
-    visible
-      .map(
-        (
-          d,
-        ) => `<details><summary><span class="pill">${esc(d.state)}</span> <b>${esc(d.title)}</b><small>${esc(d.id)} · ${d.planted ? "Planted" : "Unseeded"} · ${d.count} run(s) · ${esc(d.environment)}</small></summary>
- ${d.events
-   .slice()
-   .reverse()
-   .map(
-     (e) =>
-       `<a href="${link(e.run)}">${esc(e.state)} · ${esc(new Date(e.date).toLocaleString())} ↗</a>`,
-   )
-   .join("")}</details>`,
-      )
-      .join("") || "<p>No matching findings.</p>";
-  $("contractState").textContent =
-    coverage.status === "Loaded"
-      ? "Local contract v" + coverage.version + " · " + coverage.date
-      : coverage.status === "Missing"
-        ? "No QA-CONTRACT.md in Vibium. Showing local coverage only."
-        : "Cannot read the local contract. Check the table format. Showing local coverage only.";
-  $("plans").innerHTML = coverage.rows
-    .map(
-      (
-        r,
-      ) => `<article><div><span class="pill">${esc(r.status)}</span> <b>${esc(r.id)} · ${esc(r.label)}</b>${r.revision ? " · revision " + r.revision : ""}<p>${esc(r.action)}</p>
- ${r.run ? `<a href="${link(r.run)}">Local evidence ↗</a>` : ""}
- ${r.draft ? `<small>Draft · ${esc(r.draft)}</small>` : ""}
- ${r.plan ? `<ol>${r.plan.map((step) => "<li>" + esc(step) + "</li>").join("")}</ol>` : ""}</div>
- ${r.draft || r.retest ? `<button data-feature="${esc(r.id)}" ${busy || sending ? "disabled" : ""}>${r.draft ? "Review draft" : "Preview retest"}</button>` : ""}</article>`,
-    )
-    .join("");
-}
-$("defectSource").onchange = $("defectStatus").onchange = renderReview;
-$("plans").onclick = (e) => {
-  if (data.busy || sending) return;
-  const item = data.coverage.rows.find(
-    (r) => r.id === e.target.dataset.feature,
-  );
-  if (!item?.draft && !item?.retest) return;
-  mode = "exploration";
-  $("missionText").value = item.draft || item.retest;
-  change();
-  $("modes").scrollIntoView();
-  $("missionText").focus({ preventScroll: true });
-};

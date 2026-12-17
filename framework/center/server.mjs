@@ -1,8 +1,7 @@
-import { lifecycle } from "../reporting/lifecycle.mjs";
-import { coverage, testedFeatures } from "../bank/coverage.mjs";
-import { dashboard, saveBenchmark } from "../benchmark-reports.mjs";
+import { candidates, replay } from "../bank/review.mjs";
+import { liveRun, liveCoverage } from "../bank/live-coverage.mjs";
 import { storage } from "../reporting/storage.mjs";
-import { catalog, command, readRequest } from "./missions.mjs";
+import { command, readRequest } from "./missions.mjs";
 import { createServer } from "node:http";
 import { fork, spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, existsSync, statSync } from "node:fs";
@@ -10,54 +9,6 @@ import { resolve, extname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { rebuild, readHistory } from "../reporting/report.mjs";
 
-const suites = [
-  [
-    "clean",
-    "Clean controls",
-    "Check payment dates and currency formatting.",
-    4,
-    "benchmark",
-    "--scripted",
-    "--clean",
-  ],
-  [
-    "regression",
-    "Regression tests",
-    "Repeat clean and faulty payment and currency cases.",
-    8,
-    "benchmark",
-    "--scripted",
-  ],
-  [
-    "explore",
-    "Codex exploration",
-    "Explore transfers, payments and currency. Uses your Codex sign-in.",
-    6,
-    "explore",
-  ],
-  [
-    "edges",
-    "Adaptive input checks",
-    "Try unusual amounts and dates. Replay unexpected results locally.",
-    12,
-    "edge-cases",
-  ],
-  [
-    "visual",
-    "Visual comparison",
-    "Compare three pages on desktop and mobile.",
-    6,
-    "visual",
-  ],
-  [
-    "demo",
-    "Visual defect demo",
-    "Check six controls and four deliberate layout faults.",
-    10,
-    "visual",
-    "--demo",
-  ],
-];
 const mime = {
   ".html": "text/html",
   ".css": "text/css",
@@ -78,44 +29,17 @@ function readRun(id) {
     return null;
   }
 }
-function short(r) {
-  return {
-    id: r.id,
-    title: r.title,
-    date: r.started,
-    status: r.status,
-    review: r.investigation?.reason,
-    verdict: r.verification?.reason,
-    bugs:
-      r.title === "Codex mission exploration"
-        ? r.findings
-            .filter((f) => /^BUG-[A-F0-9]{10}$/.test(f.id))
-            .map(({ id, title }) => ({ id, title }))
-        : [],
-    total: r.investigation?.checkCount ?? r.checks.length,
-    findings: r.findings.length,
-    planted: r.findings.filter((f) => f.kind === "confirmed").length,
-    issues: r.checks.filter((c) => c.kind === "issue").length,
-  };
-}
 export function center() {
-  const initial = rebuild(resolve("reports"));
-  let defects = lifecycle(initial),
-    tested = testedFeatures(initial);
-  let history = initial.map(short);
-  let benchmarks = dashboard(history);
+  const retained = () =>
+    readHistory(resolve("reports")).map(liveRun).filter(Boolean);
+  let history = retained();
   let usage = storage();
   const revision = () =>
     statSync("reports/history.html", { throwIfNoEntry: false })?.mtimeMs;
   let updated = revision();
   function reload(clean = false) {
-    const full = clean
-      ? rebuild(resolve("reports"), true)
-      : readHistory(resolve("reports"));
-    defects = lifecycle(full);
-    tested = testedFeatures(full);
-    history = full.map(short);
-    benchmarks = dashboard(history);
+    if (clean) rebuild(resolve("reports"), true);
+    history = retained();
     usage = storage();
     updated = revision();
     if (job?.result && !history.some((r) => r.id === job.result.id)) job = null;
@@ -125,12 +49,13 @@ export function center() {
   function update() {
     if (!job?.run) return;
     const r = readRun(job.run);
-    if (!r) return;
+    const result = liveRun(r);
+    if (!result || result.workflow !== job.id || result.id !== job.run) return;
     job.checks = r.checks
       .filter((c) => !c.source.endsWith("independent browser replay"))
       .map((c) => ({ name: c.name, kind: c.kind }));
     if (r.finished && existsSync(resolve("reports", r.id, "index.html")))
-      job.result = short(r);
+      job.result = result;
   }
   function start([id, name, , total, script, ...args], selection) {
     job = {
@@ -144,12 +69,17 @@ export function center() {
       checks: [],
     };
     child = fork("scripts/" + script + ".mjs", args, {
-      env: { ...process.env, VIBIUM_CENTER: "1" },
+      env: {
+        ...process.env,
+        VIBIUM_CENTER: "1",
+        VIBIUM_VERIFY: selection.bug ?? "",
+      },
       detached: process.platform !== "win32",
       windowsHide: true,
       stdio: ["ignore", "ignore", "ignore", "ipc"],
     });
     child.on("message", (m) => {
+      if (typeof m?.warming === "boolean") job.warming = m.warming;
       if (typeof m?.run === "string" && /^[\w-]+$/.test(m.run)) job.run = m.run;
     });
     child.on("error", () => {
@@ -164,25 +94,6 @@ export function center() {
       if (job.result) {
         try {
           reload();
-          if (id === "benchmark" && job.state !== "Stopped") {
-            const result = benchmarks.find((r) => r.id === job.run)?.result;
-            if (!result) {
-              job.state = "Incomplete";
-              job.error = "No complete six-case round. Check the run report.";
-            } else {
-              job.state =
-                code === 0 && result.runs[0].status === "Completed"
-                  ? "Completed"
-                  : "Needs review";
-              try {
-                saveBenchmark(result);
-                usage = storage();
-              } catch {
-                job.error =
-                  "Scores available. Could not save the benchmark export.";
-              }
-            }
-          }
         } catch {
           job.error = "Report saved. Refresh to reload history.";
         }
@@ -243,10 +154,25 @@ export function center() {
         }
         if (path === "/mission") {
           if (child) return send(409);
-          let input, spec;
+          let input, spec, finding;
           try {
             input = await readRequest(req);
-            spec = command(input, catalog(history));
+            if (
+              ![
+                "bank",
+                "session",
+                "transfer",
+                "regression",
+                "liveExplore",
+                "visual",
+                "liveVerify",
+              ].includes(input.mode)
+            )
+              throw Error("Only live bank checks are available.");
+            if (input.mode === "liveVerify") {
+              finding = replay(input, history);
+              spec = command({ mode: finding.workflow }, {});
+            } else spec = command(input, {});
           } catch (e) {
             return send(
               400,
@@ -256,24 +182,17 @@ export function center() {
             );
           }
           if (child) return send(409);
-          const [mode, , , , , a, b] = spec;
           start(
             spec,
-            mode === "verify"
-              ? { bug: a, run: b }
-              : mode === "investigate"
-                ? b
-                  ? { file: b }
-                  : { run: a }
+            finding
+              ? { bug: finding.id, run: finding.run }
+              : input.mode === "liveExplore"
+                ? { goal: input.goal }
                 : {},
           );
           return send(202);
         }
-        const suite = suites.find(([id]) => path === "/start/" + id);
-        if (!suite) return send(404);
-        if (child) return send(409);
-        start(suite);
-        return send(202);
+        return send(404);
       }
       if (req.method !== "GET") return send(405);
       if (path === "/state") {
@@ -282,27 +201,34 @@ export function center() {
         return send(
           200,
           JSON.stringify({
-            defects,
-            coverage: coverage(tested),
-            benchmarks,
+            lifecycle: candidates(history),
+            coverage: liveCoverage(history),
             storage: usage,
-            choices: catalog(history),
-            suites: suites.map((s) => s.slice(0, 4)),
             job,
-            history: history.slice(0, 8),
+            history,
             busy: !!child,
           }),
           "application/json",
         );
       }
       if (allowed.test(path)) {
+        const id = path.split("/")[2];
+        const evidence = liveRun(readRun(id));
+        if (
+          !evidence ||
+          evidence.id !== id ||
+          !(history.some((r) => r.id === id) || job?.result?.id === id)
+        )
+          return send(404);
         const file = resolve("." + path);
         if (realpathSync(file) !== file) return send(404);
         if (extname(file) === ".html") {
-          const html = readFileSync(file, "utf8").replace(
-            /<(nav|header)>/,
-            '<$1><a href="/">← Command center</a> ',
-          );
+          const html = readFileSync(file, "utf8")
+            .replace(
+              /<nav>.*?<\/nav>/s,
+              '<nav><a href="/#recent">Live history</a> | <a href="/#coverage">Live coverage</a></nav>',
+            )
+            .replace(/<(nav|header)>/, '<$1><a href="/">← Command center</a> ');
           return send(200, html, mime[".html"]);
         }
         return send(200, readFileSync(file), mime[extname(file)]);

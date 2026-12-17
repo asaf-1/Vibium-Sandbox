@@ -476,8 +476,8 @@ button:disabled {
   }
 }
 @media (max-width: 600px) {
-  #modes button:last-child {
-    grid-column: 1/-1;
+  #bank {
+    overflow-wrap: anywhere;
   }
   #scores table {
     font-size: 12px;
@@ -564,4 +564,52 @@ button:disabled {
   padding-left: 20px;
   color: #455b70;
   font-size: 14px;
+}
+
+#coverage {
+  margin-top: 20px;
+}
+#workflowRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+#workflowRows article {
+  padding: 16px;
+  border: 1px solid #cbdceb;
+  border-radius: 12px;
+}
+#workflowRows small {
+  display: block;
+  margin-top: 6px;
+}
+#history {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.grid:has(#investigateInfo:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid:has(#investigateInfo:not([hidden])) > div {
+  display: none;
+}
+.grid > section {
+  min-width: 0;
+}
+#saved,
+#finding {
+  width: 100%;
+  max-width: 100%;
+}
+#diagnosis,
+#liveBugs {
+  overflow-wrap: anywhere;
+}
+#diagnosis {
+  margin-top: 16px;
+}
+#lifecycle {
+  margin-top: 20px;
 }
