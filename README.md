@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-00796B" alt="Apache License 2.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-All%20Rights%20Reserved-00796B" alt="All Rights Reserved" /></a>
 </p>
 
 This repository uses [Vibium](https://github.com/VibiumDev/vibium) to test browser workflows in Chrome. It includes local banking simulations, scripted tests, guided Codex exploration, visual comparisons and automatic defect reports.
@@ -235,6 +235,6 @@ The shared reporter updates this offline dashboard automatically, including afte
 
 ## License
 
-Copyright © 2026 Asaf ([asaf-1](https://github.com/asaf-1)).
+Copyright © 2026 Asaf Nuri ([asaf-1](https://github.com/asaf-1)).
 
-Vibium Sandbox is licensed under the [Apache License, Version 2.0](LICENSE). Vibium and Agents-Sandbox remain subject to their respective licenses.
+[All rights reserved](LICENSE). This repository is available for reading and review. Reuse requires written permission from the copyright holder. Third-party components retain their own licenses. Earlier versions released under Apache 2.0 remain subject to that license.

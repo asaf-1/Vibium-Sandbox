@@ -4,7 +4,7 @@
   "private": true,
   "description": "Vibium browser tests, guided exploration, visual regression and defect reporting for simulated banking workflows.",
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22"
   },
