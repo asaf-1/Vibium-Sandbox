@@ -2,6 +2,10 @@
   <img src="docs/assets/vibium-sandbox-logo.png" alt="Vibium-Sandbox — Browser testing and defect reporting" width="640" />
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-00796B" alt="Apache License 2.0" /></a>
+</p>
+
 This repository uses [Vibium](https://github.com/VibiumDev/vibium) to test browser workflows in Chrome. It includes local banking simulations, scripted tests, guided Codex exploration, visual comparisons and automatic defect reports.
 
 The banking tests are based on **Sandbox Bank**, the practice application from **Agents-Sandbox** (formerly **Agents-Playground**). [Explore the live bank](https://agents-playground-app.onrender.com/app) or [view the Agents-Sandbox repository on GitHub](https://github.com/asaf-1/Agents-Sandbox).
@@ -228,3 +232,9 @@ The shared reporter updates this offline dashboard automatically, including afte
 - [Codex exploration, candidate tests and manual benchmarks](docs/exploration.md)
 - [Configuration, reports and troubleshooting](docs/operations.md)
 - [Test scripts](scripts/) · [Framework](framework/) · [Test cases](tests/)
+
+## License
+
+Copyright © 2026 Asaf ([asaf-1](https://github.com/asaf-1)).
+
+Vibium Sandbox is licensed under the [Apache License, Version 2.0](LICENSE). Vibium and Agents-Sandbox remain subject to their respective licenses.
