@@ -35,13 +35,13 @@ After installation, double-click **Command Center.cmd** on Windows or run `npm r
 
 1. Choose **Check bank connection** for a read-only first run. Allow up to five minutes for Render to wake up.
 2. For authorized sandbox writes, choose **Customer session** or **Own transfer**. Both create a disposable customer. The transfer also moves $1 between that customer's own accounts.
-3. Select **Open full report** or choose a report under **Live run history**. The Command Center serves the six deployed workflows and the read-only benchmark.
+3. Select **Open full report** or choose a report under **Live run history**. The Command Center serves the seven deployed workflows and the read-only benchmark.
 
 The local server runs one job at a time. Stopping a run closes the worker and cannot undo a submitted registration or transfer. Review available evidence before starting another run. Closing the tab leaves the server running. Press Ctrl+C in the terminal to stop it.
 
 ### Live commands and side effects
 
-Run these commands from the repository root. A fresh installation can run all six workflows and the readiness benchmark without the private QA kit. Only live exploration additionally needs a signed-in Codex CLI. Use the write workflows only with permission to create sandbox data. Generated customers remain on the deployed site after logout.
+Run these commands from the repository root. A fresh installation can run all seven workflows and the readiness benchmark without the private QA kit. Only live exploration additionally needs a signed-in Codex CLI. Use the write workflows only with permission to create sandbox data. Generated customers remain on the deployed site after logout.
 
 | Command Center               | Terminal command                                                     | Checks | Data created on the bank                  |
 | ---------------------------- | -------------------------------------------------------------------- | -----: | ----------------------------------------- |
@@ -49,7 +49,8 @@ Run these commands from the repository root. A fresh installation can run all si
 | Live bank / Customer session | `npm run bank:session`                                               |      5 | One customer                              |
 | Live bank / Own transfer     | `npm run bank:transfer`                                              |      9 | One customer and one $1 internal transfer |
 | Test suites                  | `npm run bank:regression`                                            |     13 | One customer and a synthetic payee        |
-| Explore                      | `npm run bank:explore -- limits` or `npm run bank:explore -- drafts` |      9 | One customer                              |
+| Explore / Discovery          | `npm run bank:explore -- discover`                                   |      9 | One customer                              |
+| Explore / Transfer drafts    | `npm run bank:explore -- limits` or `npm run bank:explore -- drafts` |      9 | One customer                              |
 | Visual testing               | `npm run bank:visual`                                                |      4 | None                                      |
 | Benchmark                    | `npm run bank:benchmark`                                             |      3 | None                                      |
 
@@ -71,7 +72,26 @@ Vibium observes the last response code for each of five approved bank endpoints 
 
 ### Live exploration
 
-Choose **Explore** and select transfer limits or draft interruption. The terminal equivalents are `npm run bank:explore -- limits` and `npm run bank:explore -- drafts`. A recent Codex CLI signed in with ChatGPT is required. Each run uses up to three Codex decisions and creates one disposable sandbox customer.
+All Explore modes require a recent Codex CLI signed in with ChatGPT. Each run creates one disposable customer. Browser actions use the deployed site. A missing control or unsupported decision stops the run without switching to local data.
+
+#### Discover banking workflows
+
+Choose **Explore → Discover banking workflows → Start live discovery** or run `npm run bank:explore -- discover`. Codex chooses the order of four visible Money menu pages and generates numeric inputs using up to eight decisions. Vibium checks the live controls before acting. Each trial returns to the account overview and compares Checking, Savings and the total. The report records the page, input, actions and result alongside the five session checks.
+
+| Workflow      | Generated input                   | What the check establishes                            |
+| ------------- | --------------------------------- | ----------------------------------------------------- |
+| Own transfer  | $0.01 to $4.99                    | Review displays the amount and Back preserves it.     |
+| Bill payee    | Four to six digits after QA       | The unsaved name and reference survive focus changes. |
+| Loan quote    | $1,000 to $9,000 in whole dollars | Displayed principal plus interest matches the total.  |
+| Money request | $0.01 to $99.99                   | Editing the memo preserves the requested amount.      |
+
+When a previous successful discovery report is available, the next run starts on a different eligible page and chooses inputs from the opposite half of each numeric range. Only validated numbers and workflow identifiers are reused. This varies consecutive runs without guaranteeing exhaustive coverage.
+
+The browser never clicks Confirm, Save payee, Submit loan or Send request in discovery mode. These checks cover drafts and displayed arithmetic. They do not establish that a submitted transaction would succeed or that a quoted rate is correct. New routes and controls require review before automation. Codex receives approved page and control names, generated input values and prior outcomes. The runner keeps credentials and account identifiers out of those prompts.
+
+#### Transfer-only exploration
+
+Choose **Explore** and select transfer limits or draft interruption. The terminal equivalents are `npm run bank:explore -- limits` and `npm run bank:explore -- drafts`. These modes use up to three Codex decisions.
 
 Vibium opens the deployed transfer form. Codex chooses from seven predefined amount categories and selects Back or reload after a valid review. Rejected amounts return to the form through reload. Subsequent decisions receive the prior trial labels and concise observations. The runner checks actual amounts, validation errors and balances in another tab, then verifies the original overview after reload and signs out. It never confirms transfers or retries writes. The report records the attempted cases. Unchosen combinations remain untested.
 
@@ -87,7 +107,7 @@ The terminal and JSON evidence show the candidate ID. After manually reviewing a
 
 Each row shows retained runs, passes and the latest outcome with a link to its evidence. A blocked run is not a confirmed bank defect. The mixed archive remains available separately on disk. Storage cleanup still applies to all reports.
 
-To compare with an existing bank suite, place an authorized JSON export in the ignored file `artifacts/imports/bank-inventory.json`. Use a top-level `date` (YYYY-MM-DD) and a nonempty `tests` array. Each entry needs a unique string `id` and one reviewed `workflow` value of `bank` (connection), `session`, `transfer`, `regression`, `liveExplore`, `visual` or `unmapped`. The maximum file size is 2 MB. Omit credentials and customer data. A missing or invalid inventory leaves overlap unknown. Mappings describe workflow overlap only. They cannot establish identical assertions or show which defects another suite missed.
+To compare with an existing bank suite, place an authorized JSON export in the ignored file `artifacts/imports/bank-inventory.json`. Use a top-level `date` (YYYY-MM-DD) and a nonempty `tests` array. Each entry needs a unique string `id` and one reviewed `workflow` value of `bank` (connection), `session`, `transfer`, `regression`, `liveExplore`, `discover`, `visual` or `unmapped`. The maximum file size is 2 MB. Omit credentials and customer data. A missing or invalid inventory leaves overlap unknown. Mappings describe workflow overlap only. They cannot establish identical assertions or show which defects another suite missed.
 
 For inventory changes, supply an older export at `artifacts/imports/bank-inventory.previous.json` in the same format. The dashboard compares IDs and counts additions, removals, changed workflow mappings and newly unmapped tests. A previous inventory must predate the current one.
 
@@ -101,7 +121,7 @@ flowchart TD
     Evidence --> Analytics["Live analytics"]
     CC --> Suite["Test suites - Live regression"]
     Suite --> Browser
-    CC --> Explore["Explore - Codex selects draft trials"]
+    CC --> Explore["Explore - Discovery or transfer drafts"]
     Explore --> Browser
     CC --> Visual["Visual testing"]
     Visual --> Browser

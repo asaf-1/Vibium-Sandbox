@@ -46,9 +46,18 @@ export function command(input, choices) {
   if (mode === "liveExplore") {
     if (
       Object.keys(input).length !== 2 ||
-      !["limits", "drafts"].includes(input.goal)
+      !["limits", "drafts", "discover"].includes(input.goal)
     )
       throw Error("Choose a supported live goal.");
+    if (input.goal === "discover")
+      return [
+        "discover",
+        "Sandbox Bank discovery",
+        "",
+        9,
+        "bank-explore",
+        "discover",
+      ];
     return [
       mode,
       "Sandbox Bank exploration",

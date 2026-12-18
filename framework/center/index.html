@@ -99,15 +99,30 @@
             >
           </div>
           <div id="exploreInfo" class="mission" hidden>
-            <label for="exploreGoal">Live transfer goal</label>
+            <label for="exploreGoal">Live exploration goal</label>
             <select id="exploreGoal">
+              <option value="discover">Discover banking workflows</option>
               <option value="limits">Explore transfer amount limits</option>
               <option value="drafts">
                 Explore draft precision and interruption
               </option>
             </select>
             <b>agents-playground-app.onrender.com</b>
-            <ol>
+            <ol id="discoverySteps">
+              <li>
+                Register one disposable customer. Inspect the visible Money
+                menu.
+              </li>
+              <li>
+                Codex chooses the order and test values for transfer review,
+                bill payee drafts, loan quotes and requests.
+              </li>
+              <li>
+                Check balances after each trial and sign out. Up to eight Codex
+                decisions.
+              </li>
+            </ol>
+            <ol id="draftSteps" hidden>
               <li>Create a disposable customer and open a second tab.</li>
               <li>
                 Codex chooses three transfer attempts using prior observations.

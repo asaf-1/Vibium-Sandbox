@@ -7,6 +7,12 @@ const esc = (s) =>
     .replaceAll('"', "&quot;");
 const link = (id) => "/reports/" + id + "/index.html";
 const tasks = {
+  discover: [
+    "Discover banking workflows",
+    9,
+    "Start live discovery",
+    "One customer and four draft checks. No payment, loan or request is submitted.",
+  ],
   analytics: ["Analytics", 0, "", ""],
   liveBenchmark: [
     "Benchmark",
@@ -234,9 +240,11 @@ function review() {
   return selected;
 }
 $("single").onclick = () => choose("bank");
-$("explore").onclick = () => choose("liveExplore");
+const exploreMode = () =>
+  $("exploreGoal").value === "discover" ? "discover" : "liveExplore";
+$("explore").onclick = () => choose(exploreMode());
 $("suite").onclick = () => choose("regression");
-$("exploreGoal").onchange = () => choose("liveExplore");
+$("exploreGoal").onchange = () => choose(exploreMode());
 $("bankTask").onchange = () => choose($("bankTask").value);
 function choose(next) {
   if (sending || data?.busy || !data) return;
@@ -267,7 +275,9 @@ function render() {
   $("saved").disabled = busy || sending || !history.length;
   $("finding").disabled = busy || sending || !selected;
   const suite = mode === "regression";
-  const exploring = mode === "liveExplore";
+  const exploring = mode === "liveExplore" || mode === "discover";
+  $("discoverySteps").hidden = mode !== "discover";
+  $("draftSteps").hidden = mode === "discover";
   $("explore").disabled = $("exploreGoal").disabled = busy || sending;
   $("explore").setAttribute("aria-pressed", String(exploring));
   $("exploreInfo").hidden = !exploring;
@@ -476,8 +486,8 @@ $("action").onclick = async () => {
                   run: data.lifecycle.find((b) => b.id === $("finding").value)
                     ?.run,
                 }
-              : mode === "liveExplore"
-                ? { mode, goal: $("exploreGoal").value }
+              : mode === "liveExplore" || mode === "discover"
+                ? { mode: "liveExplore", goal: $("exploreGoal").value }
                 : { mode },
           )
         : undefined,

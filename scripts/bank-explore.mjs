@@ -1,14 +1,25 @@
+import { resolve } from "node:path";
+import { discover, priorInputs } from "../framework/bank/discovery.mjs";
 import { browser } from "vibium";
 import { codexSession } from "../framework/explorer.mjs";
-import { begin, record, finish } from "../framework/reporting/report.mjs";
+import {
+  begin,
+  record,
+  finish,
+  readHistory,
+} from "../framework/reporting/report.mjs";
 import { environment } from "../framework/bank/live-coverage.mjs";
 import { sessionChecks, steps } from "../framework/bank/session.mjs";
 import { explore, goals } from "../framework/bank/explore.mjs";
 
 const goal = process.argv[2] ?? "limits";
-if (process.argv.length > 3 || !Object.hasOwn(goals, goal))
-  throw Error("Choose limits or drafts.");
-const dir = begin("Sandbox Bank exploration", environment);
+const discovery = goal === "discover";
+if (process.argv.length > 3 || (!discovery && !Object.hasOwn(goals, goal)))
+  throw Error("Choose discover, limits or drafts.");
+const dir = begin(
+  discovery ? "Sandbox Bank discovery" : "Sandbox Bank exploration",
+  environment,
+);
 let bro,
   stage = "Check Codex availability",
   calls = 0;
@@ -19,6 +30,7 @@ function report(
   ok = true,
   actions = [],
   blocked = false,
+  detail = "",
 ) {
   record(dir, {
     name,
@@ -26,21 +38,28 @@ function report(
     actual,
     kind: blocked ? "issue" : ok ? "clean" : "suspected",
     source: "Vibium live exploration",
-    detail: goals[goal] + " Codex decisions: " + calls,
+    detail:
+      (discovery ? "Multi-page discovery" : goals[goal]) +
+      " Codex decisions: " +
+      calls +
+      ". " +
+      detail,
     steps: actions,
     key: "live-explore-" + name.replace(/trial \d+/, "trial"),
-    impact:
-      "The displayed draft or available balance may be incorrect before confirmation.",
+    impact: discovery
+      ? "A draft, loan quote or balance may be inconsistent before submission."
+      : "The displayed draft or available balance may be incorrect before confirmation.",
   });
   if (!ok) process.exitCode = blocked ? 2 : 1;
   console.log(name, ok ? "passed" : "review");
 }
 try {
+  const prior = discovery ? priorInputs(readHistory(resolve(dir, ".."))) : null;
   const ask = codexSession(dir, () => calls++);
   stage = "Start Chrome and register a customer";
   bro = await browser.start({ headless: true });
   const page = await bro.page();
-  await page.setViewport({ width: 1280, height: 900 });
+  await page.setViewport({ width: discovery ? 1440 : 1280, height: 900 });
   await sessionChecks(
     page,
     (i) => {
@@ -49,7 +68,17 @@ try {
     },
     async (p) => {
       stage = "Explore live transfer drafts";
-      await explore(p, ask, goal, report);
+      if (discovery)
+        await discover(
+          p,
+          ask,
+          report,
+          (name) => {
+            stage = name;
+          },
+          prior,
+        );
+      else await explore(p, ask, goal, report);
       stage = "End the session";
     },
   );
@@ -62,7 +91,9 @@ try {
       : "The browser could not verify this step. A disposable customer may remain.";
   report(
     stage,
-    "Complete the live workflow within three decisions.",
+    discovery
+      ? "Complete four workflows within eight decisions."
+      : "Complete the live workflow within three decisions.",
     reason + " No automatic retry or fallback.",
     false,
     [],

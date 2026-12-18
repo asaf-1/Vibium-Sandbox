@@ -34,6 +34,12 @@ const workflows = {
     13,
     "Browser and response codes",
   ],
+  discover: [
+    "Sandbox Bank discovery",
+    "Vibium live exploration",
+    9,
+    "Codex and four live forms",
+  ],
   liveExplore: [
     "Sandbox Bank exploration",
     "Vibium live exploration",
@@ -125,6 +131,7 @@ function loadInventory(name) {
     const ids = new Map(),
       counts = {
         visual: 0,
+        discover: 0,
         liveExplore: 0,
         regression: 0,
         bank: 0,
